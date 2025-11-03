@@ -53,13 +53,12 @@ fun DirectoryPickerScreen(
 ) {
     val context = LocalContext.current
 
-    // ✅ CORREGIDO - Usar el tipo correcto del launcher
     val directoryPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocumentTree()
     ) { uri: Uri? ->
         if (uri != null) {
             try {
-                // ✅ Tomar permisos persistentes
+                // Tomar permisos persistentes
                 context.contentResolver.takePersistableUriPermission(
                     uri,
                     Intent.FLAG_GRANT_READ_URI_PERMISSION
@@ -69,13 +68,11 @@ fun DirectoryPickerScreen(
                 if (path != null) {
                     onDirectorySelected(uri, path)
                 } else {
-                    // Fallback: usar el display name
                     val displayName = getDirectoryDisplayName(uri)
                     onDirectorySelected(uri, displayName)
                 }
             } catch (e: Exception) {
                 e.printStackTrace()
-                // Fallback seguro
                 val displayName = getDirectoryDisplayName(uri)
                 onDirectorySelected(uri, displayName)
             }
@@ -105,10 +102,8 @@ fun DirectoryPickerScreen(
                 modifier = Modifier.padding(bottom = 32.dp)
             )
 
-            // Botón para abrir selector de carpetas
             Button(
                 onClick = {
-                    // ✅ LLAMADA CORREGIDA - Pasar null como parámetro inicial
                     openFileExplorer(directoryPickerLauncher)
                 },
                 modifier = Modifier
@@ -125,14 +120,12 @@ fun DirectoryPickerScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Botón cancelar
             TextButton(onClick = onCancel) {
                 Text("Cancelar")
             }
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // Información sobre ubicaciones comunes
             Text(
                 text = "Ubicaciones comunes:\n• Música/Music\n• Descargas/Downloads\n• Almacenamiento interno\n• SD Card",
                 style = MaterialTheme.typography.bodySmall,
@@ -142,9 +135,8 @@ fun DirectoryPickerScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Información adicional
             Text(
-                text = "Selecciona la carpeta que contiene tus archivos de música",
+                text = "La app buscará música en formato FLAC, MP3, WAV, M4A, AAC y OGG",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.primary,
                 textAlign = TextAlign.Center
@@ -153,45 +145,35 @@ fun DirectoryPickerScreen(
     }
 }
 
-// ✅ FUNCIÓN CORREGIDA - Tipo correcto del launcher
 private fun openFileExplorer(launcher: androidx.activity.result.ActivityResultLauncher<Uri?>) {
     try {
-        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
-            addCategory(Intent.CATEGORY_DEFAULT)
-            // ✅ Flags para permisos persistentes
-            addFlags(
-                Intent.FLAG_GRANT_READ_URI_PERMISSION or
-                        Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION or
-                        Intent.FLAG_GRANT_PREFIX_URI_PERMISSION
-            )
-        }
-        launcher.launch(null) // ✅ Pasar null en lugar de intent
+        launcher.launch(null)
     } catch (e: Exception) {
         e.printStackTrace()
-        // Fallback: lanzar sin parámetros
-        launcher.launch(null)
     }
 }
 
-// ✅ Función para obtener la ruta del directorio desde el URI
 private fun getDirectoryPathFromUri(uri: Uri): String? {
     return try {
         val docId = DocumentsContract.getTreeDocumentId(uri)
         val split = docId.split(":").toTypedArray()
+
         when {
             docId.startsWith("primary:") -> {
+                // Almacenamiento interno
                 Environment.getExternalStorageDirectory().absolutePath + "/" + split[1]
             }
             docId.startsWith("home:") -> {
+                // Directorio home
                 Environment.getExternalStorageDirectory().absolutePath + "/" + split[1]
             }
             docId.startsWith("raw:") -> {
-                // Para rutas raw como /storage/emulated/0/Music
+                // Rutas directas
                 split[1]
             }
             else -> {
-                // Para content providers u otros almacenamientos
-                split.getOrNull(1) ?: uri.lastPathSegment
+                // Para otros proveedores, usar el document ID completo
+                docId
             }
         }
     } catch (e: Exception) {
@@ -200,7 +182,6 @@ private fun getDirectoryPathFromUri(uri: Uri): String? {
     }
 }
 
-// ✅ Función alternativa para obtener nombre display
 private fun getDirectoryDisplayName(uri: Uri): String {
     return try {
         uri.lastPathSegment?.let { segment ->
@@ -210,6 +191,9 @@ private fun getDirectoryDisplayName(uri: Uri): String {
                 segment.contains("DCIM", ignoreCase = true) -> "Fotos"
                 segment.contains("Document", ignoreCase = true) -> "Documentos"
                 segment.contains("audio", ignoreCase = true) -> "Audios"
+                segment.contains("VideoGames", ignoreCase = true) -> "Videojuegos"
+                segment.contains("OST", ignoreCase = true) -> "Banda Sonora"
+                segment.contains("FLAC", ignoreCase = true) -> "Música FLAC"
                 else -> segment
             }
         } ?: "Carpeta Seleccionada"
