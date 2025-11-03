@@ -45,12 +45,14 @@ class LocationTracker(private val context: Context) {
     fun startLocationTracking() {
         if (isTracking) return
 
+        // ✅ INTERVALOS OPTIMIZADOS para batería
         val locationRequest = LocationRequest.Builder(
-            Priority.PRIORITY_HIGH_ACCURACY,
-            5000L // 5 seconds interval
+            Priority.PRIORITY_BALANCED_POWER_ACCURACY, // ✅ Menos consumo de batería
+            10000L // 10 seconds interval (más largo para ahorrar batería)
         ).apply {
-            setMinUpdateIntervalMillis(3000L) // 3 seconds minimum
+            setMinUpdateIntervalMillis(5000L) // 5 seconds minimum
             setWaitForAccurateLocation(true)
+            setMinUpdateDistanceMeters(10.0f) // ✅ Solo actualizar si se movió 10m
         }.build()
 
         locationCallback = createLocationCallback()
@@ -62,7 +64,7 @@ class LocationTracker(private val context: Context) {
                 null
             )
             isTracking = true
-            Log.d("LocationTracker", "Location tracking started")
+            Log.d("LocationTracker", "Location tracking started - OPTIMIZED")
         } catch (e: SecurityException) {
             Log.e("LocationTracker", "Location permission denied", e)
         }

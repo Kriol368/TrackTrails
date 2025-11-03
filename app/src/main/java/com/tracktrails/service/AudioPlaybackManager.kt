@@ -1,47 +1,99 @@
 package com.tracktrails.service
 
 import android.content.Context
+import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
 import android.media.MediaPlayer
+import android.os.Build
 import android.util.Log
+import androidx.core.net.toUri
 import com.tracktrails.domain.models.Song
 import java.io.IOException
-import androidx.core.net.toUri
 
 class AudioPlaybackManager(private val context: Context) {
     private var mediaPlayer: MediaPlayer? = null
     private var currentSong: Song? = null
+    private val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
 
     var onPlaybackComplete: (() -> Unit)? = null
     var onPlaybackError: ((String) -> Unit)? = null
 
     fun playSong(song: Song) {
         try {
-            // Stop current playback
-            stop()
+            if (requestAudioFocus()) {
+                stop()
 
-            mediaPlayer = MediaPlayer().apply {
-                setDataSource(context, song.filePath.toUri())
-                setOnPreparedListener { mp ->
-                    mp.start()
-                    currentSong = song
-                    Log.d("AudioPlayback", "Now playing: ${song.title}")
+                mediaPlayer = MediaPlayer().apply {
+                    setAudioAttributes(
+                        AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_MEDIA)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                            .build()
+                    )
+
+                    setDataSource(context, song.filePath.toUri())
+                    setOnPreparedListener { mp ->
+                        mp.start()
+                        currentSong = song
+                        Log.d("AudioPlayback", "Now playing: ${song.title}")
+                    }
+                    setOnCompletionListener {
+                        onPlaybackComplete?.invoke()
+                        currentSong = null
+                        abandonAudioFocus()
+                    }
+                    setOnErrorListener { mp, what, extra ->
+                        val errorMsg = "Playback error: $what, $extra"
+                        onPlaybackError?.invoke(errorMsg)
+                        abandonAudioFocus()
+                        true
+                    }
+                    prepareAsync()
                 }
-                setOnCompletionListener {
-                    onPlaybackComplete?.invoke()
-                    currentSong = null
-                }
-                setOnErrorListener { mp, what, extra ->
-                    onPlaybackError?.invoke("Playback error: $what, $extra")
-                    true
-                }
-                prepareAsync() // Use async to avoid blocking UI
+            } else {
+                onPlaybackError?.invoke("Audio focus denied")
             }
         } catch (e: IOException) {
             onPlaybackError?.invoke("File not found: ${e.message}")
-        } catch (e: IllegalArgumentException) {
-            onPlaybackError?.invoke("Invalid file: ${e.message}")
-        } catch (e: SecurityException) {
-            onPlaybackError?.invoke("Permission denied: ${e.message}")
+            abandonAudioFocus()
+        } catch (e: Exception) {
+            onPlaybackError?.invoke("Playback failed: ${e.message}")
+            abandonAudioFocus()
+        }
+    }
+
+    private fun requestAudioFocus(): Boolean {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val focusRequest = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+                .setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                        .build()
+                )
+                .setAcceptsDelayedFocusGain(true)
+                .setOnAudioFocusChangeListener { }
+                .build()
+
+            audioManager.requestAudioFocus(focusRequest) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+        } else {
+            @Suppress("DEPRECATION")
+            audioManager.requestAudioFocus(
+                null,
+                AudioManager.STREAM_MUSIC,
+                AudioManager.AUDIOFOCUS_GAIN
+            ) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+        }
+    }
+
+    private fun abandonAudioFocus() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val focusRequest = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN).build()
+            audioManager.abandonAudioFocusRequest(focusRequest)
+        } else {
+            @Suppress("DEPRECATION")
+            audioManager.abandonAudioFocus(null)
         }
     }
 
@@ -54,6 +106,7 @@ class AudioPlaybackManager(private val context: Context) {
         }
         mediaPlayer = null
         currentSong = null
+        abandonAudioFocus()
     }
 
     fun pause() {

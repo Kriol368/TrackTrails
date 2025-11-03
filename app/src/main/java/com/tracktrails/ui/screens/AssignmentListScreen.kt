@@ -22,6 +22,7 @@ import kotlinx.coroutines.launch
 fun AssignmentListScreen(
     repository: MusicRepository,
     onNavigateToMap: () -> Unit,
+    onNavigateToDirectorySelection: () -> Unit, // Add this parameter
     onAssignmentDeleted: () -> Unit
 ) {
     val coroutineScope = rememberCoroutineScope()
@@ -51,13 +52,21 @@ fun AssignmentListScreen(
                 style = MaterialTheme.typography.headlineSmall
             )
 
-            Button(onClick = onNavigateToMap) {
-                Icon(Icons.Default.Email, contentDescription = "Map")
+            Row {
+                // Add directory management button
+                IconButton(onClick = onNavigateToDirectorySelection) {
+                    Icon(Icons.Default.Email, contentDescription = "Manage Directories")
+                }
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Add New")
+                Button(onClick = onNavigateToMap) {
+                    Icon(Icons.Default.Email, contentDescription = "Add Assignment")
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Add New")
+                }
             }
         }
 
+        // ... rest of your AssignmentListScreen code remains the same
         if (isLoading) {
             Box(
                 modifier = Modifier.fillMaxSize(),

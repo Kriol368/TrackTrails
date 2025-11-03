@@ -33,7 +33,8 @@ class PlaybackForegroundService : Service() {
         createNotificationChannel()
 
         audioPlaybackManager.onPlaybackComplete = {
-            // Handle song completion
+            currentStreet = null
+            updateNotification("Playback completed", null)
         }
 
         audioPlaybackManager.onPlaybackError = { error ->
@@ -91,11 +92,10 @@ class PlaybackForegroundService : Service() {
         val builder = NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle(title)
             .setContentText(text)
-            .setSmallIcon(android.R.drawable.ic_media_play) // Use system icon for now
+            .setSmallIcon(android.R.drawable.ic_media_play)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setOngoing(true)
 
-        // Remove the MediaStyle for now to simplify
         return builder.build()
     }
 

@@ -20,13 +20,15 @@ class PlaybackManager(
 
     private var playbackService: PlaybackForegroundService? = null
     private val locationTracker = LocationTracker(context)
-    private val coroutineScope = CoroutineScope(Dispatchers.Main)
+    private val coroutineScope = CoroutineScope(Dispatchers.IO)
 
     private val _playbackState = MutableStateFlow<PlaybackState>(PlaybackState.Stopped)
     val playbackState: StateFlow<PlaybackState> = _playbackState
 
     private val _currentStreet = MutableStateFlow<String?>(null)
     val currentStreet: StateFlow<String?> = _currentStreet
+
+    private var isServiceBound = false
 
     init {
         setupLocationListener()
@@ -42,17 +44,15 @@ class PlaybackManager(
         val intent = Intent(context, PlaybackForegroundService::class.java)
         context.startService(intent)
 
-        setupLocationListener()
         startLocationListening()
 
-        _playbackState.value = PlaybackState.Playing(song = null)
+        _playbackState.value = PlaybackState.Playing(song = null, street = null)
     }
 
     fun stopPlayback() {
         playbackService?.stopPlayback()
         locationTracker.stopLocationTracking()
 
-        // Stop foreground service
         val intent = Intent(context, PlaybackForegroundService::class.java)
         context.stopService(intent)
 
@@ -71,12 +71,19 @@ class PlaybackManager(
     fun resumePlayback() {
         playbackService?.resumePlayback()
         _playbackState.value = PlaybackState.Playing(
-            song = playbackService?.getCurrentSong()
+            song = playbackService?.getCurrentSong(),
+            street = _currentStreet.value
         )
     }
 
     fun setPlaybackService(service: PlaybackForegroundService) {
         this.playbackService = service
+        if (service.isPlaying()) {
+            _playbackState.value = PlaybackState.Playing(
+                song = service.getCurrentSong(),
+                street = _currentStreet.value
+            )
+        }
     }
 
     private fun startLocationListening() {
@@ -97,18 +104,16 @@ class PlaybackManager(
             val assignments = repository.getAllAssignments()
             val assignment = assignments.find { it.streetName == street }
 
-            assignment?.let { assignedStreet ->
-                val song = repository.getAllSongs().find { it.id == assignedStreet.songId }
+            if (assignment != null) {
+                // ✅ CALLE ASIGNADA
+                val song = repository.getAllSongs().find { it.id == assignment.songId }
                 song?.let {
                     playbackService?.playSongOnStreet(it, street)
-                    _playbackState.value = PlaybackState.Playing(song = it)
-                } ?: run {
-                    playbackService?.stopPlayback()
-                    _playbackState.value = PlaybackState.Playing(song = null)
+                    _playbackState.value = PlaybackState.Playing(song = it, street = street)
                 }
-            } ?: run {
+            } else {
                 playbackService?.stopPlayback()
-                _playbackState.value = PlaybackState.Playing(song = null)
+                _playbackState.value = PlaybackState.Playing(song = null, street = street)
             }
         }
     }
@@ -120,7 +125,7 @@ class PlaybackManager(
 }
 
 sealed class PlaybackState {
-    object Stopped : PlaybackState()
-    data class Playing(val song: Song?) : PlaybackState()
+    object Stopped : PlaybackState() // No audio, no location
+    data class Playing(val song: Song?, val street: String?) : PlaybackState() // Song = null -> SILENT mode
     data class Paused(val song: Song?, val street: String?) : PlaybackState()
 }

@@ -4,13 +4,14 @@ import android.content.ContentResolver
 import android.content.Context
 import android.database.Cursor
 import android.provider.MediaStore
+import com.tracktrails.domain.models.MusicDirectory
 import com.tracktrails.domain.models.Song
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 class MusicScanner(private val context: Context) {
 
-    suspend fun scanDeviceForMusic(): List<Song> = withContext(Dispatchers.IO) {
+    suspend fun scanDirectoriesForMusic(directories: List<MusicDirectory>): List<Song> = withContext(Dispatchers.IO) {
         val musicList = mutableListOf<Song>()
         val contentResolver: ContentResolver = context.contentResolver
 
@@ -23,13 +24,25 @@ class MusicScanner(private val context: Context) {
             MediaStore.Audio.Media.DATA
         )
 
-        val selection = "${MediaStore.Audio.Media.IS_MUSIC} != 0"
+        // Build selection to only include files from selected directories
+        val selectionBuilder = StringBuilder("${MediaStore.Audio.Media.IS_MUSIC} != 0")
+
+        if (directories.isNotEmpty()) {
+            selectionBuilder.append(" AND (")
+            directories.forEachIndexed { index, directory ->
+                if (index > 0) selectionBuilder.append(" OR ")
+                selectionBuilder.append("${MediaStore.Audio.Media.DATA} LIKE ?")
+            }
+            selectionBuilder.append(")")
+        }
+
+        val selectionArgs = directories.map { "${it.path}%" }.toTypedArray()
 
         val cursor: Cursor? = contentResolver.query(
             MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
             projection,
-            selection,
-            null,
+            selectionBuilder.toString(),
+            selectionArgs,
             MediaStore.Audio.Media.TITLE + " ASC"
         )
 
@@ -65,5 +78,10 @@ class MusicScanner(private val context: Context) {
         }
 
         return@withContext musicList
+    }
+
+    // Keep the old method for backward compatibility
+    suspend fun scanDeviceForMusic(): List<Song> = withContext(Dispatchers.IO) {
+        scanDirectoriesForMusic(emptyList())
     }
 }

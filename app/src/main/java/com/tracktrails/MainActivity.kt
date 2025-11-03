@@ -22,11 +22,11 @@ import com.tracktrails.service.PlaybackManager
 import com.tracktrails.service.PlaybackState
 import com.tracktrails.ui.components.PlaybackController
 import com.tracktrails.ui.screens.AssignmentListScreen
+import com.tracktrails.ui.screens.DirectorySelectionScreen
 import com.tracktrails.ui.screens.MapScreen
 import com.tracktrails.ui.screens.PermissionScreen
 import com.tracktrails.ui.theme.TrackTrailsTheme
 import com.tracktrails.utils.rememberPermissionState
-
 
 class MainActivity : ComponentActivity() {
     private lateinit var repository: MusicRepository
@@ -38,10 +38,12 @@ class MainActivity : ComponentActivity() {
             val binder = service as PlaybackForegroundService.PlaybackBinder
             playbackManager.setPlaybackService(binder.getService())
             isServiceBound = true
+            Log.d("MainActivity", "Service connected successfully")
         }
 
         override fun onServiceDisconnected(arg0: ComponentName) {
             isServiceBound = false
+            Log.d("MainActivity", "Service disconnected")
         }
     }
 
@@ -53,7 +55,7 @@ class MainActivity : ComponentActivity() {
             repository = MusicRepository(this)
             playbackManager = PlaybackManager(this, repository)
 
-            // IMPORTANT: Add lifecycle observer AFTER initialization
+            // ✅ AGREGAR OBSERVER SOLO DESPUÉS de inicialización exitosa
             lifecycle.addObserver(playbackManager)
 
             setContent {
@@ -85,8 +87,12 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        val intent = Intent(this, PlaybackForegroundService::class.java)
-        bindService(intent, serviceConnection, Context.BIND_AUTO_CREATE)
+        try {
+            val intent = Intent(this, PlaybackForegroundService::class.java)
+            bindService(intent, serviceConnection, Context.BIND_AUTO_CREATE)
+        } catch (e: Exception) {
+            Log.e("MainActivity", "Failed to bind service", e)
+        }
     }
 
     override fun onStop() {
@@ -99,7 +105,11 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
-        lifecycle.removeObserver(playbackManager)
+        try {
+            lifecycle.removeObserver(playbackManager)
+        } catch (e: Exception) {
+            Log.e("MainActivity", "Error removing observer", e)
+        }
     }
 }
 
@@ -111,29 +121,24 @@ fun AppContent(
     val context = LocalContext.current
     val permissionState = rememberPermissionState()
 
-    // Use derivedStateOf to prevent recomposition issues
     val showMainApp by remember {
         derivedStateOf { permissionState.hasLocationPermission }
     }
 
-    // Add a LaunchedEffect to handle permission changes
     LaunchedEffect(permissionState.hasLocationPermission) {
         if (permissionState.hasLocationPermission) {
             Log.d("AppContent", "Location permission granted, showing main app")
         }
     }
 
-    // Show permissions screen first
     if (!showMainApp) {
         PermissionScreen(
             permissionState = permissionState,
             onPermissionsGranted = {
-                // This will trigger recomposition through derivedStateOf
                 Log.d("AppContent", "Permissions granted callback")
             }
         )
     } else {
-        // Main app content
         MainAppContent(repository, playbackManager)
     }
 }
@@ -148,7 +153,6 @@ fun MainAppContent(
     val currentStreet by playbackManager.currentStreet.collectAsState()
 
     Column(modifier = Modifier.fillMaxSize()) {
-        // Main content
         Box(modifier = Modifier.weight(1f)) {
             when (currentScreen) {
                 Screen.AssignmentList -> {
@@ -156,6 +160,9 @@ fun MainAppContent(
                         repository = repository,
                         onNavigateToMap = {
                             currentScreen = Screen.Map
+                        },
+                        onNavigateToDirectorySelection = {
+                            currentScreen = Screen.DirectorySelection
                         },
                         onAssignmentDeleted = {
                             // Refresh if needed
@@ -170,10 +177,20 @@ fun MainAppContent(
                         }
                     )
                 }
+                Screen.DirectorySelection -> {
+                    DirectorySelectionScreen(
+                        repository = repository,
+                        onBack = {
+                            currentScreen = Screen.AssignmentList
+                        },
+                        onDirectoriesUpdated = {
+                            // Refresh songs when directories are updated
+                        }
+                    )
+                }
             }
         }
 
-        // Playback controller at bottom
         PlaybackController(
             isPlaying = playbackState is PlaybackState.Playing,
             currentSong = when (playbackState) {
@@ -181,7 +198,11 @@ fun MainAppContent(
                 is PlaybackState.Paused -> (playbackState as PlaybackState.Paused).song
                 else -> null
             },
-            currentStreet = currentStreet,
+            currentStreet = when (playbackState) {
+                is PlaybackState.Playing -> (playbackState as PlaybackState.Playing).street
+                is PlaybackState.Paused -> (playbackState as PlaybackState.Paused).street
+                else -> null
+            },
             onPlayPause = {
                 try {
                     when (playbackState) {
@@ -208,4 +229,5 @@ fun MainAppContent(
 sealed class Screen {
     object AssignmentList : Screen()
     object Map : Screen()
+    object DirectorySelection : Screen()
 }

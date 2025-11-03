@@ -4,7 +4,8 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
-class DatabaseHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME, null, DATABASE_VERSION) {
+class DatabaseHelper(context: Context) :
+    SQLiteOpenHelper(context, DATABASE_NAME, null, DATABASE_VERSION) {
 
     companion object {
         const val DATABASE_NAME = "tracktrails.db"
@@ -25,6 +26,12 @@ class DatabaseHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME
         const val COLUMN_LONGITUDE = "longitude"
         const val COLUMN_SONG_ID_FK = "song_id"
         const val COLUMN_DATE_CREATED = "date_created"
+
+        const val TABLE_MUSIC_DIRECTORIES = "music_directories"
+        const val COLUMN_DIRECTORY_ID = "id"
+        const val COLUMN_DIRECTORY_PATH = "path"
+        const val COLUMN_DIRECTORY_NAME = "name"
+        const val COLUMN_DATE_ADDED = "date_added"
     }
 
     override fun onCreate(db: SQLiteDatabase) {
@@ -51,13 +58,25 @@ class DatabaseHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME
             )
         """.trimIndent()
 
+        val createDirectoriesTable = """
+            CREATE TABLE $TABLE_MUSIC_DIRECTORIES (
+                 $COLUMN_DIRECTORY_ID INTEGER PRIMARY KEY AUTOINCREMENT,
+                 $COLUMN_DIRECTORY_PATH TEXT NOT NULL UNIQUE,
+                 $COLUMN_DIRECTORY_NAME TEXT NOT NULL,
+                 $COLUMN_DATE_ADDED INTEGER NOT NULL
+            )
+        """.trimIndent()
+
+
         db.execSQL(createSongsTable)
         db.execSQL(createAssignmentsTable)
+        db.execSQL(createDirectoriesTable)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         db.execSQL("DROP TABLE IF EXISTS $TABLE_STREET_ASSIGNMENTS")
         db.execSQL("DROP TABLE IF EXISTS $TABLE_SONGS")
+        db.execSQL("DROP TABLE IF EXISTS $TABLE_MUSIC_DIRECTORIES")
         onCreate(db)
     }
 }

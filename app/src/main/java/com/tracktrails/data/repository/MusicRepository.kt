@@ -5,6 +5,7 @@ import android.content.Context
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import com.tracktrails.data.database.DatabaseHelper
+import com.tracktrails.domain.models.MusicDirectory
 import com.tracktrails.domain.models.Song
 import com.tracktrails.domain.models.StreetAssignment
 
@@ -106,6 +107,50 @@ class MusicRepository(context: Context) {
             longitude = cursor.getDouble(cursor.getColumnIndexOrThrow(DatabaseHelper.COLUMN_LONGITUDE)),
             songId = cursor.getLong(cursor.getColumnIndexOrThrow(DatabaseHelper.COLUMN_SONG_ID_FK)),
             dateCreated = cursor.getLong(cursor.getColumnIndexOrThrow(DatabaseHelper.COLUMN_DATE_CREATED))
+        )
+    }
+
+    fun insertMusicDirectory(directory: MusicDirectory): Long {
+        val db = getWritableDatabase()
+        val values = ContentValues().apply {
+            put(DatabaseHelper.COLUMN_DIRECTORY_PATH, directory.path)
+            put(DatabaseHelper.COLUMN_DIRECTORY_NAME, directory.name)
+            put(DatabaseHelper.COLUMN_DATE_ADDED, directory.dateAdded)
+        }
+        return db.insert(DatabaseHelper.TABLE_MUSIC_DIRECTORIES, null, values)
+    }
+
+    fun getAllMusicDirectories(): List<MusicDirectory> {
+        val directories = mutableListOf<MusicDirectory>()
+        val db = getReadableDatabase()
+        val cursor: Cursor? = db.query(
+            DatabaseHelper.TABLE_MUSIC_DIRECTORIES,
+            null, null, null, null, null, "${DatabaseHelper.COLUMN_DATE_ADDED} DESC"
+        )
+
+        cursor?.use { c ->
+            while (c.moveToNext()) {
+                directories.add(cursorToDirectory(c))
+            }
+        }
+        return directories
+    }
+
+    fun deleteMusicDirectory(directoryId: Long): Boolean {
+        val db = getWritableDatabase()
+        return db.delete(
+            DatabaseHelper.TABLE_MUSIC_DIRECTORIES,
+            "${DatabaseHelper.COLUMN_DIRECTORY_ID} = ?",
+            arrayOf(directoryId.toString())
+        ) > 0
+    }
+
+    private fun cursorToDirectory(cursor: Cursor): MusicDirectory {
+        return MusicDirectory(
+            id = cursor.getLong(cursor.getColumnIndexOrThrow(DatabaseHelper.COLUMN_DIRECTORY_ID)),
+            path = cursor.getString(cursor.getColumnIndexOrThrow(DatabaseHelper.COLUMN_DIRECTORY_PATH)),
+            name = cursor.getString(cursor.getColumnIndexOrThrow(DatabaseHelper.COLUMN_DIRECTORY_NAME)),
+            dateAdded = cursor.getLong(cursor.getColumnIndexOrThrow(DatabaseHelper.COLUMN_DATE_ADDED))
         )
     }
 }

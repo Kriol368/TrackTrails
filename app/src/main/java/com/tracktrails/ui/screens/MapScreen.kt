@@ -35,14 +35,20 @@ fun MapScreen(
 
     LaunchedEffect(Unit) {
         isLoading = true
-        availableSongs = repository.getAllSongs()
-        if (availableSongs.isEmpty()) {
+        val directories = repository.getAllMusicDirectories()
+        if (directories.isNotEmpty()) {
             val scanner = MusicScanner(context)
-            val scannedSongs = scanner.scanDeviceForMusic()
+            val scannedSongs = scanner.scanDirectoriesForMusic(directories)
             scannedSongs.forEach { song ->
                 repository.insertSong(song)
             }
             availableSongs = scannedSongs
+        } else {
+            availableSongs = repository.getAllSongs()
+            if (availableSongs.isEmpty()) {
+                // Show message to add directories first
+                errorMessage = "No music directories added. Please add music directories first."
+            }
         }
         isLoading = false
     }
