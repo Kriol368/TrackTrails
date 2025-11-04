@@ -10,7 +10,6 @@ import org.osmdroid.config.Configuration
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
-import org.osmdroid.views.overlay.Marker
 import org.osmdroid.views.overlay.compass.CompassOverlay
 import org.osmdroid.views.overlay.mylocation.GpsMyLocationProvider
 import org.osmdroid.views.overlay.mylocation.MyLocationNewOverlay
@@ -35,13 +34,7 @@ fun OSMMapView(
     LaunchedEffect(initialLocation) {
         if (initialLocation != null && mapView != null) {
             mapView?.controller?.animateTo(initialLocation)
-            // Agregar marcador en la ubicación actual
-            val marker = Marker(mapView).apply {
-                position = initialLocation
-                setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
-                title = "Mi ubicación"
-            }
-            mapView?.overlays?.add(marker)
+
             mapView?.invalidate()
         }
     }
@@ -57,13 +50,6 @@ fun OSMMapView(
                     controller.setZoom(15.0)
                     controller.setCenter(initialLocation)
 
-                    // Agregar marcador en la ubicación inicial
-                    val marker = Marker(this).apply {
-                        position = initialLocation
-                        setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
-                        title = "Mi ubicación"
-                    }
-                    overlays.add(marker)
                 } else {
                     // Ubicación por defecto (Nueva York) si no hay ubicación inicial
                     controller.setZoom(15.0)
