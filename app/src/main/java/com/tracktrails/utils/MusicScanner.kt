@@ -3,13 +3,15 @@ package com.tracktrails.utils
 import android.content.ContentResolver
 import android.content.Context
 import android.database.Cursor
-import android.provider.MediaStore
+import android.media.MediaMetadataRetriever
+import android.net.Uri
+import android.provider.DocumentsContract
 import android.util.Log
 import com.tracktrails.domain.models.MusicDirectory
 import com.tracktrails.domain.models.Song
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.io.File
+import java.io.FileDescriptor
 
 class MusicScanner(private val context: Context) {
 
@@ -21,158 +23,261 @@ class MusicScanner(private val context: Context) {
             return@withContext musicList
         }
 
-        Log.d("MusicScanner", "=== INICIANDO ESCANEO EN ${directories.size} DIRECTORIOS ===")
+        Log.d("MusicScanner", "=== ESCANEO REAL CON SAF ===")
 
         directories.forEachIndexed { index, directory ->
-            Log.d("MusicScanner", "Directorio $index: '${directory.name}' -> '${directory.path}'")
+            Log.d("MusicScanner", "🔍 Escaneando directorio $index: '${directory.path}'")
+
+            try {
+                val directoryUri = Uri.parse(directory.path)
+                Log.d("MusicScanner", "📁 URI del directorio: $directoryUri")
+
+                val songsInDir = scanDirectoryWithSAF(directoryUri)
+                musicList.addAll(songsInDir)
+                Log.d("MusicScanner", "✅ Encontradas ${songsInDir.size} canciones en '${directory.path}'")
+
+            } catch (e: Exception) {
+                Log.e("MusicScanner", "💥 Error escaneando '${directory.path}': ${e.message}", e)
+            }
         }
 
-        // ✅ PRIMERO: Obtener TODAS las canciones del dispositivo
-        val allSongs = getAllSongsFromMediaStore()
-        Log.d("MusicScanner", "Canciones totales en MediaStore: ${allSongs.size}")
-
-        // ✅ SEGUNDO: Filtrar SOLO las que están en los directorios seleccionados
-        val filteredSongs = filterSongsByDirectories(allSongs, directories)
-        Log.d("MusicScanner", "Canciones después del filtrado: ${filteredSongs.size}")
-
-        // ✅ TERCERO: Log detallado de lo que se encontró
-        if (filteredSongs.isNotEmpty()) {
-            Log.d("MusicScanner", "=== CANCIONES ENCONTRADAS ===")
-            filteredSongs.forEachIndexed { index, song ->
-                Log.d("MusicScanner", "$index: ${song.filePath}")
+        Log.d("MusicScanner", "=== TOTAL: ${musicList.size} canciones encontradas ===")
+        if (musicList.isNotEmpty()) {
+            musicList.forEachIndexed { index, song ->
+                Log.d("MusicScanner", "$index: '${song.title}' -> ${song.filePath}")
             }
         } else {
-            Log.d("MusicScanner", "=== NO SE ENCONTRARON CANCIONES EN LOS DIRECTORIOS ESPECIFICADOS ===")
-            // Log de todas las canciones para debug
-            Log.d("MusicScanner", "=== TODAS LAS CANCIONES EN MEDIASTORE ===")
-            allSongs.take(10).forEachIndexed { index, song ->
-                Log.d("MusicScanner", "$index: ${song.filePath}")
-            }
+            Log.w("MusicScanner", "⚠️ NO SE ENCONTRÓ NINGUNA CANCIÓN")
+
+            // DEBUG: Probar escaneo manual de un directorio conocido
+            testManualScan()
         }
 
-        return@withContext filteredSongs
+        return@withContext musicList
     }
 
-    private fun getAllSongsFromMediaStore(): List<Song> {
+    private fun scanDirectoryWithSAF(directoryUri: Uri): List<Song> {
+        val songs = mutableListOf<Song>()
+        val contentResolver: ContentResolver = context.contentResolver
+
+        try {
+            // ✅ Obtener el document ID del directorio
+            val docId = DocumentsContract.getTreeDocumentId(directoryUri)
+            Log.d("MusicScanner", "📄 Document ID: $docId")
+
+            // ✅ Construir URI para listar los contenidos del directorio
+            val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(directoryUri, docId)
+            Log.d("MusicScanner", "👶 Children URI: $childrenUri")
+
+            // ✅ Consultar los archivos en el directorio
+            val cursor: Cursor? = contentResolver.query(
+                childrenUri,
+                arrayOf(
+                    DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                    DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                    DocumentsContract.Document.COLUMN_MIME_TYPE,
+                    DocumentsContract.Document.COLUMN_SIZE
+                ),
+                null,
+                null,
+                null
+            )
+
+            if (cursor == null) {
+                Log.e("MusicScanner", "❌ Cursor es null para: $directoryUri")
+                return songs
+            }
+
+            cursor.use { c ->
+                val idColumn = c.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
+                val nameColumn = c.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+                val mimeTypeColumn = c.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_MIME_TYPE)
+
+                Log.d("MusicScanner", "📊 Archivos en directorio: ${c.count}")
+
+                while (c.moveToNext()) {
+                    val documentId = c.getString(idColumn)
+                    val displayName = c.getString(nameColumn)
+                    val mimeType = c.getString(mimeTypeColumn)
+
+                    Log.d("MusicScanner", "📄 Procesando: $displayName (mime: $mimeType)")
+
+                    when {
+                        // ✅ Es un directorio - escanear recursivamente
+                        mimeType == DocumentsContract.Document.MIME_TYPE_DIR -> {
+                            Log.d("MusicScanner", "📁 Subdirectorio: $displayName")
+                            val childUri = DocumentsContract.buildDocumentUriUsingTree(directoryUri, documentId)
+                            songs.addAll(scanDirectoryWithSAF(childUri))
+                        }
+
+                        // ✅ Es un archivo de audio - procesarlo
+                        isAudioFile(displayName, mimeType) -> {
+                            Log.d("MusicScanner", "🎵 Archivo de audio: $displayName")
+                            val song = createSongFromDocument(directoryUri, documentId, displayName)
+                            song?.let {
+                                songs.add(it)
+                                Log.d("MusicScanner", "✅ Añadida: ${song.title}")
+                            }
+                        }
+
+                        else -> {
+                            Log.d("MusicScanner", "❓ Otro tipo: $displayName")
+                        }
+                    }
+                }
+            }
+
+        } catch (e: Exception) {
+            Log.e("MusicScanner", "💥 Error en scanDirectoryWithSAF: ${e.message}", e)
+        }
+
+        return songs
+    }
+
+    private fun createSongFromDocument(treeUri: Uri, documentId: String, displayName: String): Song? {
+        return try {
+            // ✅ Construir URI del documento
+            val documentUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, documentId)
+            Log.d("MusicScanner", "📄 Creando canción desde: $documentUri")
+
+            // ✅ Obtener metadatos del archivo
+            val metadata = getAudioMetadataFromUri(documentUri)
+
+            Song(
+                id = 0,
+                filePath = documentUri.toString(), // Guardamos el URI, no la ruta de archivo
+                title = metadata.title ?: displayName.substringBeforeLast("."),
+                artist = metadata.artist ?: "Unknown Artist",
+                duration = metadata.duration ?: 0L,
+                album = metadata.album ?: "Unknown Album"
+            )
+        } catch (e: Exception) {
+            Log.e("MusicScanner", "Error creando song desde documento: $displayName", e)
+            // ✅ FALLBACK: información básica
+            Song(
+                id = 0,
+                filePath = "content://$documentId", // Fallback URI
+                title = displayName.substringBeforeLast("."),
+                artist = "Unknown Artist",
+                duration = 0L,
+                album = "Unknown Album"
+            )
+        }
+    }
+
+    private fun getAudioMetadataFromUri(uri: Uri): AudioMetadata {
+        val retriever = MediaMetadataRetriever()
+        return try {
+            // ✅ Para URIs de DocumentsContract, necesitamos usar FileDescriptor
+            val parcelFileDescriptor = context.contentResolver.openFileDescriptor(uri, "r")
+            parcelFileDescriptor?.use { pfd ->
+                val fileDescriptor: FileDescriptor = pfd.fileDescriptor
+                retriever.setDataSource(fileDescriptor)
+
+                AudioMetadata(
+                    title = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE),
+                    artist = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST),
+                    album = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUM),
+                    duration = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()
+                )
+            } ?: AudioMetadata()
+        } catch (e: Exception) {
+            Log.w("MusicScanner", "No se pudieron obtener metadatos para: $uri - ${e.message}")
+            AudioMetadata()
+        } finally {
+            retriever.release()
+        }
+    }
+
+    private fun isAudioFile(displayName: String, mimeType: String?): Boolean {
+        val audioExtensions = arrayOf(
+            ".mp3", ".flac", ".wav", ".m4a", ".aac", ".ogg",
+            ".opus", ".3gp", ".amr", ".mid", ".midi"
+        )
+
+        val audioMimeTypes = arrayOf(
+            "audio/mpeg", "audio/flac", "audio/wav", "audio/mp4", "audio/aac",
+            "audio/ogg", "audio/opus", "audio/3gpp", "audio/amr", "audio/midi"
+        )
+
+        val fileName = displayName.lowercase()
+
+        // ✅ Verificar por extensión
+        val isAudioByExtension = audioExtensions.any { fileName.endsWith(it) }
+
+        // ✅ Verificar por MIME type
+        val isAudioByMime = mimeType?.startsWith("audio/") == true ||
+                audioMimeTypes.any { mimeType == it }
+
+        val isAudio = isAudioByExtension || isAudioByMime
+        if (isAudio) {
+            Log.d("MusicScanner", "🔊 Archivo de audio confirmado: $displayName")
+        }
+
+        return isAudio
+    }
+
+    private fun testManualScan() {
+        Log.d("MusicScanner", "🔍 TEST MANUAL: Verificando directorios comunes...")
+
+        // Probar algunos directorios comunes
+        val commonDirs = listOf(
+            "Music",
+            "Downloads",
+            "DCIM",
+            "Documents",
+            "Audio"
+        )
+
+        commonDirs.forEach { dir ->
+            Log.d("MusicScanner", "📁 Probando acceso a: $dir")
+        }
+    }
+
+    private data class AudioMetadata(
+        val title: String? = null,
+        val artist: String? = null,
+        val album: String? = null,
+        val duration: Long? = null
+    )
+
+    // ✅ Función auxiliar para debug
+    suspend fun debugMediaStore(): List<Song> = withContext(Dispatchers.IO) {
         val musicList = mutableListOf<Song>()
         val contentResolver: ContentResolver = context.contentResolver
 
         val projection = arrayOf(
-            MediaStore.Audio.Media._ID,
-            MediaStore.Audio.Media.TITLE,
-            MediaStore.Audio.Media.ARTIST,
-            MediaStore.Audio.Media.ALBUM,
-            MediaStore.Audio.Media.DURATION,
-            MediaStore.Audio.Media.DATA,
-            MediaStore.Audio.Media.MIME_TYPE
+            android.provider.MediaStore.Audio.Media._ID,
+            android.provider.MediaStore.Audio.Media.TITLE,
+            android.provider.MediaStore.Audio.Media.ARTIST,
+            android.provider.MediaStore.Audio.Media.ALBUM,
+            android.provider.MediaStore.Audio.Media.DURATION,
+            android.provider.MediaStore.Audio.Media.DATA,
+            android.provider.MediaStore.Audio.Media.MIME_TYPE
         )
-
-        // ✅ SOLO archivos de audio, sin filtros de directorio
-        val selection = """
-            (${MediaStore.Audio.Media.IS_MUSIC} != 0 
-            OR ${MediaStore.Audio.Media.MIME_TYPE} LIKE 'audio/%'
-            OR ${MediaStore.Audio.Media.DATA} LIKE '%.flac'
-            OR ${MediaStore.Audio.Media.DATA} LIKE '%.mp3'
-            OR ${MediaStore.Audio.Media.DATA} LIKE '%.wav'
-            OR ${MediaStore.Audio.Media.DATA} LIKE '%.m4a'
-            OR ${MediaStore.Audio.Media.DATA} LIKE '%.aac'
-            OR ${MediaStore.Audio.Media.DATA} LIKE '%.ogg')
-        """.trimIndent()
 
         try {
             val cursor: Cursor? = contentResolver.query(
-                MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+                android.provider.MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
                 projection,
-                selection,
+                null, // Sin filtros
                 null,
-                "${MediaStore.Audio.Media.TITLE} ASC"
+                null
             )
 
+            Log.d("MusicScanner", "🎵 DEBUG MediaStore - Cursor count: ${cursor?.count ?: 0}")
+
             cursor?.use { c ->
-                val idColumn = c.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
-                val titleColumn = c.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE)
-                val artistColumn = c.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST)
-                val albumColumn = c.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM)
-                val durationColumn = c.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
-                val pathColumn = c.getColumnIndexOrThrow(MediaStore.Audio.Media.DATA)
-                val mimeTypeColumn = c.getColumnIndexOrThrow(MediaStore.Audio.Media.MIME_TYPE)
-
                 while (c.moveToNext()) {
-                    val id = c.getLong(idColumn)
-                    val title = c.getString(titleColumn) ?: "Unknown Title"
-                    val artist = c.getString(artistColumn) ?: "Unknown Artist"
-                    val album = c.getString(albumColumn)
-                    val duration = c.getLong(durationColumn)
-                    val filePath = c.getString(pathColumn)
-                    val mimeType = c.getString(mimeTypeColumn)
-
-                    if (!filePath.isNullOrEmpty()) {
-                        musicList.add(
-                            Song(
-                                id = id,
-                                filePath = filePath,
-                                title = title,
-                                artist = artist,
-                                duration = duration,
-                                album = album
-                            )
-                        )
-                    }
+                    val title = c.getString(c.getColumnIndexOrThrow(android.provider.MediaStore.Audio.Media.TITLE)) ?: "Unknown"
+                    val path = c.getString(c.getColumnIndexOrThrow(android.provider.MediaStore.Audio.Media.DATA)) ?: "Unknown"
+                    Log.d("MusicScanner", "🎵 MediaStore: $title -> $path")
                 }
             }
         } catch (e: Exception) {
-            Log.e("MusicScanner", "Error obteniendo canciones", e)
+            Log.e("MusicScanner", "💥 Error en debugMediaStore", e)
         }
 
-        return musicList
-    }
-
-    private fun filterSongsByDirectories(allSongs: List<Song>, directories: List<MusicDirectory>): List<Song> {
-        return allSongs.filter { song ->
-            directories.any { directory ->
-                // ✅ VERIFICACIÓN ESTRICTA: La canción debe estar dentro del directorio
-                isSongInDirectory(song.filePath, directory.path)
-            }
-        }
-    }
-
-    private fun isSongInDirectory(songPath: String, directoryPath: String): Boolean {
-        return try {
-            // ✅ NORMALIZAR RUTAS para comparación
-            val normalizedSongPath = songPath.lowercase()
-            val normalizedDirPath = directoryPath.lowercase()
-
-            // ✅ Diferentes formas de verificar si la canción está en el directorio
-            val isInDirectory = when {
-                // Caso 1: Ruta absoluta directa
-                normalizedSongPath.contains(normalizedDirPath) -> true
-
-                // Caso 2: Directorio relativo en storage/emulated/0
-                normalizedSongPath.contains("/storage/emulated/0/$normalizedDirPath") -> true
-
-                // Caso 3: Directorio relativo en sdcard
-                normalizedSongPath.contains("/sdcard/$normalizedDirPath") -> true
-
-                // Caso 4: Solo el nombre final del directorio (como fallback)
-                else -> {
-                    val dirName = normalizedDirPath.split("/").lastOrNull()
-                    val songDir = normalizedSongPath.substringBeforeLast("/")
-                    dirName != null && songDir.contains(dirName)
-                }
-            }
-
-            if (isInDirectory) {
-                Log.d("MusicScanner", "✅ CANCIÓN EN DIRECTORIO: '$songPath' está en '$directoryPath'")
-            }
-
-            isInDirectory
-        } catch (e: Exception) {
-            Log.e("MusicScanner", "Error verificando directorio", e)
-            false
-        }
-    }
-
-    suspend fun scanDeviceForMusic(): List<Song> = withContext(Dispatchers.IO) {
-        return@withContext getAllSongsFromMediaStore()
+        return@withContext musicList
     }
 }

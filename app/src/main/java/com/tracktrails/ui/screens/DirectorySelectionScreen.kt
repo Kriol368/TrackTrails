@@ -1,6 +1,5 @@
 package com.tracktrails.ui.screens
 
-import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -33,24 +32,25 @@ fun DirectorySelectionScreen(
 
     var directories by remember { mutableStateOf<List<MusicDirectory>>(emptyList()) }
 
-    // ✅ LANZADOR SIMPLIFICADO
+    // ✅ CORREGIDO: Recibir solo el URI
     val directoryPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
     ) { result ->
-        if (result.resultCode == Activity.RESULT_OK) {
+        if (result.resultCode == android.app.Activity.RESULT_OK) {
             result.data?.let { intent ->
-                val path = intent.getStringExtra("directory_path") ?: "Carpeta Seleccionada"
                 val uriString = intent.getStringExtra("directory_uri")
-
-                coroutineScope.launch {
-                    val directoryName = getDirectoryNameFromPath(path)
-                    val directory = MusicDirectory(
-                        path = path,
-                        name = directoryName
-                    )
-                    repository.insertMusicDirectory(directory)
-                    directories = repository.getAllMusicDirectories()
-                    onDirectoriesUpdated()
+                if (uriString != null) {
+                    val uri = Uri.parse(uriString)
+                    coroutineScope.launch {
+                        val directoryName = getDirectoryNameFromUri(uri)
+                        val directory = MusicDirectory(
+                            path = uriString, // ✅ Guardar el URI como string
+                            name = directoryName
+                        )
+                        repository.insertMusicDirectory(directory)
+                        directories = repository.getAllMusicDirectories()
+                        onDirectoriesUpdated()
+                    }
                 }
             }
         }
@@ -200,14 +200,23 @@ fun DirectoryItem(
     }
 }
 
-private fun getDirectoryNameFromPath(path: String): String {
-    return when {
-        path.contains("Music", ignoreCase = true) -> "Música"
-        path.contains("Download", ignoreCase = true) -> "Descargas"
-        path.contains("DCIM", ignoreCase = true) -> "Fotos"
-        path.contains("Documents", ignoreCase = true) -> "Documentos"
-        path.contains("audio", ignoreCase = true) -> "Audios"
-        else -> path.split("/").lastOrNull()?.takeIf { it.isNotBlank() }
-            ?: "Carpeta de Música"
+// ✅ NUEVA función para obtener nombre del URI
+private fun getDirectoryNameFromUri(uri: Uri): String {
+    return try {
+        // Extraer el nombre del último segmento del URI
+        val lastSegment = uri.lastPathSegment
+        when {
+            lastSegment?.contains("Music", ignoreCase = true) == true -> "Música"
+            lastSegment?.contains("Download", ignoreCase = true) == true -> "Descargas"
+            lastSegment?.contains("DCIM", ignoreCase = true) == true -> "Fotos"
+            lastSegment?.contains("Documents", ignoreCase = true) == true -> "Documentos"
+            lastSegment?.contains("audio", ignoreCase = true) == true -> "Audios"
+            lastSegment?.contains("Celeste", ignoreCase = true) == true -> "Celeste OST"
+            lastSegment?.contains("VideoGames", ignoreCase = true) == true -> "Videojuegos"
+            lastSegment?.contains("FLAC", ignoreCase = true) == true -> "Música FLAC"
+            else -> lastSegment ?: "Carpeta de Música"
+        }
+    } catch (e: Exception) {
+        "Carpeta de Música"
     }
 }

@@ -4,8 +4,6 @@ import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
-import android.os.Environment
-import android.provider.DocumentsContract
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -28,10 +26,9 @@ class DirectoryPickerActivity : ComponentActivity() {
         setContent {
             TrackTrailsTheme {
                 DirectoryPickerScreen(
-                    onDirectorySelected = { uri, path ->
+                    onDirectorySelected = { uri ->
                         val resultIntent = Intent().apply {
                             putExtra("directory_uri", uri.toString())
-                            putExtra("directory_path", path)
                         }
                         setResult(Activity.RESULT_OK, resultIntent)
                         finish()
@@ -48,7 +45,7 @@ class DirectoryPickerActivity : ComponentActivity() {
 
 @Composable
 fun DirectoryPickerScreen(
-    onDirectorySelected: (Uri, String) -> Unit,
+    onDirectorySelected: (Uri) -> Unit,
     onCancel: () -> Unit
 ) {
     val context = LocalContext.current
@@ -64,17 +61,11 @@ fun DirectoryPickerScreen(
                     Intent.FLAG_GRANT_READ_URI_PERMISSION
                 )
 
-                val path = getDirectoryPathFromUri(uri)
-                if (path != null) {
-                    onDirectorySelected(uri, path)
-                } else {
-                    val displayName = getDirectoryDisplayName(uri)
-                    onDirectorySelected(uri, displayName)
-                }
+                onDirectorySelected(uri)
             } catch (e: Exception) {
                 e.printStackTrace()
-                val displayName = getDirectoryDisplayName(uri)
-                onDirectorySelected(uri, displayName)
+                // Fallback: intentar de todos modos
+                onDirectorySelected(uri)
             }
         }
     }
@@ -104,7 +95,11 @@ fun DirectoryPickerScreen(
 
             Button(
                 onClick = {
-                    openFileExplorer(directoryPickerLauncher)
+                    try {
+                        directoryPickerLauncher.launch(null)
+                    } catch (e: Exception) {
+                        e.printStackTrace()
+                    }
                 },
                 modifier = Modifier
                     .fillMaxWidth()
@@ -142,62 +137,5 @@ fun DirectoryPickerScreen(
                 textAlign = TextAlign.Center
             )
         }
-    }
-}
-
-private fun openFileExplorer(launcher: androidx.activity.result.ActivityResultLauncher<Uri?>) {
-    try {
-        launcher.launch(null)
-    } catch (e: Exception) {
-        e.printStackTrace()
-    }
-}
-
-private fun getDirectoryPathFromUri(uri: Uri): String? {
-    return try {
-        val docId = DocumentsContract.getTreeDocumentId(uri)
-        val split = docId.split(":").toTypedArray()
-
-        when {
-            docId.startsWith("primary:") -> {
-                // Almacenamiento interno
-                Environment.getExternalStorageDirectory().absolutePath + "/" + split[1]
-            }
-            docId.startsWith("home:") -> {
-                // Directorio home
-                Environment.getExternalStorageDirectory().absolutePath + "/" + split[1]
-            }
-            docId.startsWith("raw:") -> {
-                // Rutas directas
-                split[1]
-            }
-            else -> {
-                // Para otros proveedores, usar el document ID completo
-                docId
-            }
-        }
-    } catch (e: Exception) {
-        e.printStackTrace()
-        null
-    }
-}
-
-private fun getDirectoryDisplayName(uri: Uri): String {
-    return try {
-        uri.lastPathSegment?.let { segment ->
-            when {
-                segment.contains("Music", ignoreCase = true) -> "Música"
-                segment.contains("Download", ignoreCase = true) -> "Descargas"
-                segment.contains("DCIM", ignoreCase = true) -> "Fotos"
-                segment.contains("Document", ignoreCase = true) -> "Documentos"
-                segment.contains("audio", ignoreCase = true) -> "Audios"
-                segment.contains("VideoGames", ignoreCase = true) -> "Videojuegos"
-                segment.contains("OST", ignoreCase = true) -> "Banda Sonora"
-                segment.contains("FLAC", ignoreCase = true) -> "Música FLAC"
-                else -> segment
-            }
-        } ?: "Carpeta Seleccionada"
-    } catch (e: Exception) {
-        "Carpeta de Música"
     }
 }

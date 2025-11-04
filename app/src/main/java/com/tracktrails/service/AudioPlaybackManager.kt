@@ -5,6 +5,7 @@ import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaPlayer
+import android.net.Uri
 import android.os.Build
 import android.util.Log
 import androidx.core.net.toUri
@@ -19,6 +20,8 @@ class AudioPlaybackManager(private val context: Context) {
     var onPlaybackComplete: (() -> Unit)? = null
     var onPlaybackError: ((String) -> Unit)? = null
 
+// En AudioPlaybackManager.kt, modifica la función playSong:
+
     fun playSong(song: Song) {
         try {
             if (requestAudioFocus()) {
@@ -32,11 +35,22 @@ class AudioPlaybackManager(private val context: Context) {
                             .build()
                     )
 
-                    setDataSource(context, song.filePath.toUri())
+                    // ✅ MODIFICADO: Manejar tanto URIs como rutas de archivo
+                    if (song.filePath.startsWith("content://")) {
+                        // Es un URI de ContentResolver
+                        val uri = Uri.parse(song.filePath)
+                        Log.d("AudioPlayback", "🎵 Reproduciendo desde URI: $uri")
+                        setDataSource(context, uri)
+                    } else {
+                        // Es una ruta de archivo tradicional
+                        Log.d("AudioPlayback", "🎵 Reproduciendo desde archivo: ${song.filePath}")
+                        setDataSource(context, song.filePath.toUri())
+                    }
+
                     setOnPreparedListener { mp ->
                         mp.start()
                         currentSong = song
-                        Log.d("AudioPlayback", "Now playing: ${song.title}")
+                        Log.d("AudioPlayback", "▶️ Now playing: ${song.title}")
                     }
                     setOnCompletionListener {
                         onPlaybackComplete?.invoke()
@@ -45,6 +59,7 @@ class AudioPlaybackManager(private val context: Context) {
                     }
                     setOnErrorListener { mp, what, extra ->
                         val errorMsg = "Playback error: $what, $extra"
+                        Log.e("AudioPlayback", errorMsg)
                         onPlaybackError?.invoke(errorMsg)
                         abandonAudioFocus()
                         true
@@ -62,7 +77,6 @@ class AudioPlaybackManager(private val context: Context) {
             abandonAudioFocus()
         }
     }
-
     private fun requestAudioFocus(): Boolean {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val focusRequest = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
