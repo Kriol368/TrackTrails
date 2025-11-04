@@ -22,7 +22,7 @@ import kotlinx.coroutines.launch
 fun AssignmentListScreen(
     repository: MusicRepository,
     onNavigateToMap: () -> Unit,
-    onNavigateToDirectorySelection: () -> Unit, // Add this parameter
+    onNavigateToDirectorySelection: () -> Unit,
     onAssignmentDeleted: () -> Unit
 ) {
     val coroutineScope = rememberCoroutineScope()
@@ -30,7 +30,6 @@ fun AssignmentListScreen(
     var songs by remember { mutableStateOf<List<Song>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
 
-    // Load data when screen appears
     LaunchedEffect(Unit) {
         isLoading = true
         assignments = repository.getAllAssignments()
@@ -39,7 +38,6 @@ fun AssignmentListScreen(
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        // Header
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -53,7 +51,6 @@ fun AssignmentListScreen(
             )
 
             Row {
-                // Add directory management button
                 IconButton(onClick = onNavigateToDirectorySelection) {
                     Icon(Icons.Default.Email, contentDescription = "Manage Directories")
                 }
@@ -66,7 +63,6 @@ fun AssignmentListScreen(
             }
         }
 
-        // ... rest of your AssignmentListScreen code remains the same
         if (isLoading) {
             Box(
                 modifier = Modifier.fillMaxSize(),
@@ -112,7 +108,6 @@ fun AssignmentListScreen(
                         onDelete = {
                             coroutineScope.launch {
                                 repository.deleteAssignment(assignment.id)
-                                // Refresh the list
                                 assignments = repository.getAllAssignments()
                                 onAssignmentDeleted()
                             }

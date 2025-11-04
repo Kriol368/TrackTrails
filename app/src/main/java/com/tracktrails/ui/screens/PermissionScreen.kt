@@ -18,14 +18,12 @@ fun PermissionScreen(
     permissionState: PermissionState,
     onPermissionsGranted: () -> Unit
 ) {
-    // Use LaunchedEffect to handle the permission state change
     LaunchedEffect(permissionState.hasLocationPermission) {
         if (permissionState.hasLocationPermission) {
             onPermissionsGranted()
         }
     }
 
-    // If permission is granted, don't show anything (will be handled by parent)
     if (permissionState.hasLocationPermission) {
         return
     }

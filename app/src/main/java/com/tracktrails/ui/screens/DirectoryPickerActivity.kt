@@ -55,7 +55,6 @@ fun DirectoryPickerScreen(
     ) { uri: Uri? ->
         if (uri != null) {
             try {
-                // Tomar permisos persistentes
                 context.contentResolver.takePersistableUriPermission(
                     uri,
                     Intent.FLAG_GRANT_READ_URI_PERMISSION
@@ -64,7 +63,6 @@ fun DirectoryPickerScreen(
                 onDirectorySelected(uri)
             } catch (e: Exception) {
                 e.printStackTrace()
-                // Fallback: intentar de todos modos
                 onDirectorySelected(uri)
             }
         }

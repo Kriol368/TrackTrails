@@ -40,16 +40,12 @@ fun MapScreen(
     var detectedStreetName by remember { mutableStateOf<String?>(null) }
     var availableSongs by remember { mutableStateOf<List<Song>>(emptyList()) }
 
-    // ✅ Trackear los directorios actuales para detectar cambios
     var currentDirectories by remember { mutableStateOf<List<MusicDirectory>>(emptyList()) }
 
-    // ✅ NUEVO: Estado para la ubicación actual del usuario
     var userLocation by remember { mutableStateOf<android.location.Location?>(null) }
 
-    // ✅ NUEVO: Inicializar el LocationTracker
     val locationTracker = remember { LocationTracker(context) }
 
-    // ✅ NUEVO: Observar la ubicación actual
     LaunchedEffect(Unit) {
         locationTracker.currentLocation.collect { location ->
             userLocation = location
@@ -57,35 +53,28 @@ fun MapScreen(
         }
     }
 
-    // ✅ NUEVO: Convertir Location a GeoPoint para el mapa
     val userGeoPoint = remember(userLocation) {
         userLocation?.let { location ->
             GeoPoint(location.latitude, location.longitude)
         }
     }
 
-    // Función para limpiar y guardar canciones CORRECTAMENTE - SIN DUPLICADOS
     suspend fun clearAndSaveSongs(repository: MusicRepository, newSongs: List<Song>) {
         Log.d("MapScreen", "💾 Guardando ${newSongs.size} canciones en BD - EVITANDO DUPLICADOS")
 
-        // ✅ Obtener canciones existentes de la BD
         val existingSongs = repository.getAllSongs()
         Log.d("MapScreen", "📊 Canciones existentes en BD: ${existingSongs.size}")
 
-        // ✅ Crear un mapa de filePath -> Song para búsqueda rápida
         val existingSongsMap = existingSongs.associateBy { it.filePath }
 
         var newSongsCount = 0
         var skippedSongsCount = 0
 
-        // ✅ Insertar solo canciones que no existen
         newSongs.forEach { newSong ->
             if (existingSongsMap.containsKey(newSong.filePath)) {
-                // La canción ya existe, saltar
                 skippedSongsCount++
                 Log.d("MapScreen", "⏭️ Canción ya existe: ${newSong.title}")
             } else {
-                // Insertar nueva canción
                 val newId = repository.insertSong(newSong)
                 if (newId != -1L) {
                     newSongsCount++
@@ -99,7 +88,6 @@ fun MapScreen(
         Log.d("MapScreen", "✅ BD actualizada - Nuevas: $newSongsCount, Saltadas: $skippedSongsCount")
     }
 
-    // ✅ CORREGIDO: Función para cargar canciones con parámetro opcional
     val loadSongs: (Boolean) -> Unit = { forceRescan ->
         coroutineScope.launch {
             try {
@@ -108,11 +96,9 @@ fun MapScreen(
 
                 Log.d("MapScreen", "🎵 INICIANDO CARGA DE CANCIONES 🎵")
 
-                // 1. Obtener directorios configurados
                 val directories = repository.getAllMusicDirectories()
                 Log.d("MapScreen", "📁 Directorios configurados: ${directories.size}")
 
-                // ✅ VERIFICAR SI HAY CAMBIOS EN LOS DIRECTORIOS
                 val directoriesChanged = directories != currentDirectories
                 currentDirectories = directories
 
@@ -121,14 +107,12 @@ fun MapScreen(
                     availableSongs = emptyList()
                     Log.w("MapScreen", "⚠️ No hay directorios configurados")
                 } else {
-                    // ✅ DECIDIR SI ESCANEAR O NO
                     val existingSongsCount = repository.getAllSongs().size
                     val shouldScan = forceRescan || directoriesChanged || existingSongsCount == 0
 
                     if (shouldScan) {
                         Log.d("MapScreen", "🔍 Iniciando escaneo (forceRescan: $forceRescan, directoriesChanged: $directoriesChanged, noSongs: ${existingSongsCount == 0})")
 
-                        // 2. Escanear música SOLO de los directorios seleccionados
                         val scanner = MusicScanner(context)
                         val scannedSongs = scanner.scanDirectoriesForMusic(directories)
                         Log.d("MapScreen", "📊 Canciones encontradas en directorios: ${scannedSongs.size}")
@@ -138,16 +122,13 @@ fun MapScreen(
                             availableSongs = emptyList()
                             Log.e("MapScreen", "❌ No se encontraron canciones")
                         } else {
-                            // 3. Guardar en BD (evitando duplicados)
                             clearAndSaveSongs(repository, scannedSongs)
 
-                            // 4. Obtener canciones actualizadas
                             availableSongs = repository.getAllSongs()
                             Log.d("MapScreen", "💾 Canciones en BD después del escaneo: ${availableSongs.size}")
                             Log.d("MapScreen", "✅ Canciones cargadas exitosamente")
                         }
                     } else {
-                        // ✅ USAR CANCIONES EXISTENTES de la BD
                         availableSongs = repository.getAllSongs()
                         Log.d("MapScreen", "📊 Usando ${availableSongs.size} canciones existentes de la BD")
                         Log.d("MapScreen", "✅ Canciones cargadas desde BD (sin re-escaneo)")
@@ -164,32 +145,28 @@ fun MapScreen(
         }
     }
 
-    // ✅ CORREGIDO: Cargar canciones al entrar
     LaunchedEffect(Unit) {
-        // ✅ Iniciar el seguimiento de ubicación
         locationTracker.startLocationTracking()
-        loadSongs(false) // No forzar escaneo la primera vez
+        loadSongs(false)
     }
 
-    // ✅ Detener el seguimiento cuando se desmonta
     DisposableEffect(Unit) {
         onDispose {
             locationTracker.stopLocationTracking()
         }
     }
 
-    // ✅ CORREGIDO: ESCUCHAR CAMBIOS EN LOS DIRECTORIOS
     LaunchedEffect(repository.getAllMusicDirectories()) {
         val newDirectories = repository.getAllMusicDirectories()
         if (newDirectories != currentDirectories) {
             Log.d("MapScreen", "🔄 Se detectaron cambios en los directorios, re-escaneando...")
-            loadSongs(true) // Forzar re-escaneo
+            loadSongs(true)
         }
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
         OSMMapView(
-            initialLocation = userGeoPoint, // ✅ Pasar la ubicación actual al mapa
+            initialLocation = userGeoPoint,
             onMapTap = { lat, lon ->
                 selectedLocation = Pair(lat, lon)
                 isLoading = true
@@ -241,7 +218,6 @@ fun MapScreen(
             )
         }
 
-        // ✅ Mostrar mensaje si está obteniendo la ubicación
         if (userLocation == null && !isLoading) {
             Text(
                 text = "Obteniendo tu ubicación...",
@@ -266,12 +242,10 @@ fun MapScreen(
             onSongSelected = { song ->
                 Log.d("MapScreen", "🎯 Canción seleccionada: '${song.title}' - ID: ${song.id}")
                 selectedLocation?.let { (lat, lon) ->
-                    // ✅ SAVE the street name before clearing variables
                     val streetNameForAssignment = detectedStreetName
 
                     coroutineScope.launch {
                         try {
-                            // ✅ VERIFICACIÓN EXTRA del ID y street name
                             if (song.id == 0L) {
                                 Log.e("MapScreen", "❌ ERROR CRÍTICO: Song ID es 0 para: ${song.title}")
                                 errorMessage = "Error: La canción no tiene un ID válido. Recarga las canciones."
@@ -287,7 +261,7 @@ fun MapScreen(
                             Log.d("MapScreen", "🎯 Creando asignación: '${song.title}' (ID: ${song.id}) en '$streetNameForAssignment'")
 
                             val assignment = StreetAssignment(
-                                streetName = streetNameForAssignment, // ✅ Use the saved street name
+                                streetName = streetNameForAssignment,
                                 latitude = lat,
                                 longitude = lon,
                                 songId = song.id
@@ -298,7 +272,6 @@ fun MapScreen(
                             if (assignmentId != -1L) {
                                 Log.d("MapScreen", "✅ Asignación creada exitosamente (ID: $assignmentId)")
 
-                                // ✅ VERIFICAR que la asignación se guardó
                                 val allAssignments = repository.getAllAssignments()
                                 val savedAssignment = allAssignments.find { it.id == assignmentId }
                                 if (savedAssignment != null) {
@@ -317,7 +290,6 @@ fun MapScreen(
                             errorMessage = "Error al crear asignación: ${e.message}"
                             Log.e("MapScreen", "💥 Error creando asignación", e)
                         } finally {
-                            // ✅ CLEAR variables AFTER the assignment is created
                             showSongPicker = false
                             detectedStreetName = null
                             selectedLocation = null

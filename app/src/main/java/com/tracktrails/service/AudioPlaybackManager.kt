@@ -20,7 +20,6 @@ class AudioPlaybackManager(private val context: Context) {
     var onPlaybackComplete: (() -> Unit)? = null
     var onPlaybackError: ((String) -> Unit)? = null
 
-// En AudioPlaybackManager.kt, modifica la función playSong:
 
     fun playSong(song: Song) {
         try {
@@ -35,14 +34,11 @@ class AudioPlaybackManager(private val context: Context) {
                             .build()
                     )
 
-                    // ✅ MODIFICADO: Manejar tanto URIs como rutas de archivo
                     if (song.filePath.startsWith("content://")) {
-                        // Es un URI de ContentResolver
-                        val uri = Uri.parse(song.filePath)
+                        val uri = song.filePath.toUri()
                         Log.d("AudioPlayback", "🎵 Reproduciendo desde URI: $uri")
                         setDataSource(context, uri)
                     } else {
-                        // Es una ruta de archivo tradicional
                         Log.d("AudioPlayback", "🎵 Reproduciendo desde archivo: ${song.filePath}")
                         setDataSource(context, song.filePath.toUri())
                     }

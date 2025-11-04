@@ -45,14 +45,13 @@ class LocationTracker(private val context: Context) {
     fun startLocationTracking() {
         if (isTracking) return
 
-        // ✅ INTERVALOS OPTIMIZADOS para batería
         val locationRequest = LocationRequest.Builder(
-            Priority.PRIORITY_BALANCED_POWER_ACCURACY, // ✅ Menos consumo de batería
-            10000L // 10 seconds interval (más largo para ahorrar batería)
+            Priority.PRIORITY_BALANCED_POWER_ACCURACY,
+            10000L
         ).apply {
-            setMinUpdateIntervalMillis(5000L) // 5 seconds minimum
+            setMinUpdateIntervalMillis(5000L)
             setWaitForAccurateLocation(true)
-            setMinUpdateDistanceMeters(10.0f) // ✅ Solo actualizar si se movió 10m
+            setMinUpdateDistanceMeters(10.0f)
         }.build()
 
         locationCallback = createLocationCallback()

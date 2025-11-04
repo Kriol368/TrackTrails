@@ -2,7 +2,12 @@ package com.tracktrails.ui.components
 
 import android.content.Context
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
@@ -16,7 +21,7 @@ import org.osmdroid.views.overlay.mylocation.MyLocationNewOverlay
 
 @Composable
 fun OSMMapView(
-    initialLocation: GeoPoint? = null, // ✅ Nueva propiedad para ubicación inicial
+    initialLocation: GeoPoint? = null,
     onMapTap: (Double, Double) -> Unit = { _, _ -> }
 ) {
     val context = LocalContext.current
@@ -30,7 +35,6 @@ fun OSMMapView(
         Configuration.getInstance().userAgentValue = "TrackTrails-App/1.0"
     }
 
-    // ✅ Efecto para actualizar la ubicación cuando cambia
     LaunchedEffect(initialLocation) {
         if (initialLocation != null && mapView != null) {
             mapView?.controller?.animateTo(initialLocation)
@@ -45,18 +49,15 @@ fun OSMMapView(
                 setTileSource(TileSourceFactory.MAPNIK)
                 setMultiTouchControls(true)
 
-                // ✅ Configurar ubicación inicial
                 if (initialLocation != null) {
                     controller.setZoom(15.0)
                     controller.setCenter(initialLocation)
 
                 } else {
-                    // Ubicación por defecto (Nueva York) si no hay ubicación inicial
                     controller.setZoom(15.0)
                     controller.setCenter(GeoPoint(40.7128, -74.0060))
                 }
 
-                // ✅ AGREGAR CAPA DE MI UBICACIÓN EN TIEMPO REAL
                 val locationOverlay = MyLocationNewOverlay(GpsMyLocationProvider(context), this)
                 locationOverlay.enableMyLocation()
                 locationOverlay.enableFollowLocation()

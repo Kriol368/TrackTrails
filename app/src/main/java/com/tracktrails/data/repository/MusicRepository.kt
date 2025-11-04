@@ -12,7 +12,6 @@ import com.tracktrails.domain.models.StreetAssignment
 class MusicRepository(context: Context) {
     private val dbHelper = DatabaseHelper(context)
 
-    // This will trigger database creation when first accessed
     private fun getWritableDatabase(): SQLiteDatabase {
         return dbHelper.writableDatabase
     }
@@ -21,7 +20,6 @@ class MusicRepository(context: Context) {
         return dbHelper.readableDatabase
     }
 
-    // Song operations
     fun insertSong(song: Song): Long {
         val db = getWritableDatabase()
         val values = ContentValues().apply {
@@ -61,7 +59,6 @@ class MusicRepository(context: Context) {
         )
     }
 
-    // Street assignment operations
     fun insertStreetAssignment(assignment: StreetAssignment): Long {
         val db = getWritableDatabase()
         val values = ContentValues().apply {

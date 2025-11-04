@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import com.tracktrails.data.repository.MusicRepository
 import com.tracktrails.domain.models.MusicDirectory
 import kotlinx.coroutines.launch
+import androidx.core.net.toUri
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -32,7 +33,6 @@ fun DirectorySelectionScreen(
 
     var directories by remember { mutableStateOf<List<MusicDirectory>>(emptyList()) }
 
-    // ✅ CORREGIDO: Recibir solo el URI
     val directoryPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
     ) { result ->
@@ -40,11 +40,11 @@ fun DirectorySelectionScreen(
             result.data?.let { intent ->
                 val uriString = intent.getStringExtra("directory_uri")
                 if (uriString != null) {
-                    val uri = Uri.parse(uriString)
+                    val uri = uriString.toUri()
                     coroutineScope.launch {
                         val directoryName = getDirectoryNameFromUri(uri)
                         val directory = MusicDirectory(
-                            path = uriString, // ✅ Guardar el URI como string
+                            path = uriString,
                             name = directoryName
                         )
                         repository.insertMusicDirectory(directory)
@@ -200,10 +200,8 @@ fun DirectoryItem(
     }
 }
 
-// ✅ NUEVA función para obtener nombre del URI
 private fun getDirectoryNameFromUri(uri: Uri): String {
     return try {
-        // Extraer el nombre del último segmento del URI
         val lastSegment = uri.lastPathSegment
         when {
             lastSegment?.contains("Music", ignoreCase = true) == true -> "Música"

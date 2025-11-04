@@ -105,7 +105,6 @@ class PlaybackManager(
             val assignment = assignments.find { it.streetName == street }
 
             if (assignment != null) {
-                // ✅ CALLE ASIGNADA
                 val song = repository.getAllSongs().find { it.id == assignment.songId }
                 song?.let {
                     playbackService?.playSongOnStreet(it, street)
@@ -125,7 +124,7 @@ class PlaybackManager(
 }
 
 sealed class PlaybackState {
-    object Stopped : PlaybackState() // No audio, no location
-    data class Playing(val song: Song?, val street: String?) : PlaybackState() // Song = null -> SILENT mode
+    object Stopped : PlaybackState()
+    data class Playing(val song: Song?, val street: String?) : PlaybackState()
     data class Paused(val song: Song?, val street: String?) : PlaybackState()
 }

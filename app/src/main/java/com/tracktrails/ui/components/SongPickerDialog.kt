@@ -24,7 +24,6 @@ fun SongPickerDialog(
 ) {
     var searchQuery by remember { mutableStateOf("") }
 
-    // Filter songs based on search query
     val filteredSongs = remember(songs, searchQuery) {
         if (searchQuery.isBlank()) {
             songs
@@ -62,7 +61,6 @@ fun SongPickerDialog(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // Search Bar
                 OutlinedTextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
@@ -92,7 +90,6 @@ fun SongPickerDialog(
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                // Results count
                 Text(
                     text = if (searchQuery.isBlank()) {
                         "All songs (${songs.size})"
@@ -105,10 +102,8 @@ fun SongPickerDialog(
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                // Songs list
                 if (filteredSongs.isEmpty()) {
                     if (searchQuery.isNotBlank()) {
-                        // No results for search
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
@@ -135,7 +130,6 @@ fun SongPickerDialog(
                             }
                         }
                     } else {
-                        // No songs available
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
@@ -197,7 +191,6 @@ fun SongItem(
                     color = MaterialTheme.colorScheme.outline
                 )
             }
-            // Show duration if available
             if (song.duration > 0) {
                 Text(
                     text = formatDuration(song.duration),
@@ -209,7 +202,6 @@ fun SongItem(
     }
 }
 
-// Helper function to format duration from milliseconds to MM:SS
 private fun formatDuration(durationMs: Long): String {
     val totalSeconds = durationMs / 1000
     val minutes = totalSeconds / 60

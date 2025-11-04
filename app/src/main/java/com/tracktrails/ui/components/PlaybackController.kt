@@ -32,7 +32,6 @@ fun PlaybackController(
                 .fillMaxWidth()
                 .padding(16.dp)
         ) {
-            // Current playback info
             if (currentSong != null && currentStreet != null) {
                 Text(
                     text = "Now Playing on:",
@@ -63,13 +62,11 @@ fun PlaybackController(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Control buttons
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Stop button
                 Button(
                     onClick = onStop,
                     colors = ButtonDefaults.buttonColors(
