@@ -21,6 +21,9 @@ import com.tracktrails.utils.GeocodingHelper
 import com.tracktrails.utils.MusicScanner
 import kotlinx.coroutines.launch
 import com.tracktrails.ui.components.SongPickerDialog
+import org.osmdroid.util.GeoPoint
+import com.tracktrails.service.LocationTracker
+import androidx.compose.runtime.DisposableEffect
 
 @Composable
 fun MapScreen(
@@ -39,6 +42,27 @@ fun MapScreen(
 
     // ✅ Trackear los directorios actuales para detectar cambios
     var currentDirectories by remember { mutableStateOf<List<MusicDirectory>>(emptyList()) }
+
+    // ✅ NUEVO: Estado para la ubicación actual del usuario
+    var userLocation by remember { mutableStateOf<android.location.Location?>(null) }
+
+    // ✅ NUEVO: Inicializar el LocationTracker
+    val locationTracker = remember { LocationTracker(context) }
+
+    // ✅ NUEVO: Observar la ubicación actual
+    LaunchedEffect(Unit) {
+        locationTracker.currentLocation.collect { location ->
+            userLocation = location
+            Log.d("MapScreen", "📍 Ubicación actualizada: ${location?.latitude}, ${location?.longitude}")
+        }
+    }
+
+    // ✅ NUEVO: Convertir Location a GeoPoint para el mapa
+    val userGeoPoint = remember(userLocation) {
+        userLocation?.let { location ->
+            GeoPoint(location.latitude, location.longitude)
+        }
+    }
 
     // Función para limpiar y guardar canciones CORRECTAMENTE - SIN DUPLICADOS
     suspend fun clearAndSaveSongs(repository: MusicRepository, newSongs: List<Song>) {
@@ -142,7 +166,16 @@ fun MapScreen(
 
     // ✅ CORREGIDO: Cargar canciones al entrar
     LaunchedEffect(Unit) {
+        // ✅ Iniciar el seguimiento de ubicación
+        locationTracker.startLocationTracking()
         loadSongs(false) // No forzar escaneo la primera vez
+    }
+
+    // ✅ Detener el seguimiento cuando se desmonta
+    DisposableEffect(Unit) {
+        onDispose {
+            locationTracker.stopLocationTracking()
+        }
     }
 
     // ✅ CORREGIDO: ESCUCHAR CAMBIOS EN LOS DIRECTORIOS
@@ -156,6 +189,7 @@ fun MapScreen(
 
     Box(modifier = Modifier.fillMaxSize()) {
         OSMMapView(
+            initialLocation = userGeoPoint, // ✅ Pasar la ubicación actual al mapa
             onMapTap = { lat, lon ->
                 selectedLocation = Pair(lat, lon)
                 isLoading = true
@@ -203,6 +237,18 @@ fun MapScreen(
                     .align(Alignment.TopCenter)
                     .padding(16.dp),
                 color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
+
+        // ✅ Mostrar mensaje si está obteniendo la ubicación
+        if (userLocation == null && !isLoading) {
+            Text(
+                text = "Obteniendo tu ubicación...",
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(16.dp),
+                color = MaterialTheme.colorScheme.primary,
                 style = MaterialTheme.typography.bodyMedium
             )
         }
