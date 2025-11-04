@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.tracktrails.data.repository.MusicRepository
+import com.tracktrails.domain.models.MusicDirectory
 import com.tracktrails.domain.models.Song
 import com.tracktrails.domain.models.StreetAssignment
 import com.tracktrails.ui.components.OSMMapView
@@ -36,28 +37,46 @@ fun MapScreen(
     var detectedStreetName by remember { mutableStateOf<String?>(null) }
     var availableSongs by remember { mutableStateOf<List<Song>>(emptyList()) }
 
-    // Función para limpiar y guardar canciones CORRECTAMENTE
+    // ✅ Trackear los directorios actuales para detectar cambios
+    var currentDirectories by remember { mutableStateOf<List<MusicDirectory>>(emptyList()) }
+
+    // Función para limpiar y guardar canciones CORRECTAMENTE - SIN DUPLICADOS
     suspend fun clearAndSaveSongs(repository: MusicRepository, newSongs: List<Song>) {
-        Log.d("MapScreen", "💾 Guardando ${newSongs.size} canciones en BD")
+        Log.d("MapScreen", "💾 Guardando ${newSongs.size} canciones en BD - EVITANDO DUPLICADOS")
 
-        // ✅ ESTRATEGIA SIMPLE: Insertar solo si no existen
+        // ✅ Obtener canciones existentes de la BD
         val existingSongs = repository.getAllSongs()
+        Log.d("MapScreen", "📊 Canciones existentes en BD: ${existingSongs.size}")
 
+        // ✅ Crear un mapa de filePath -> Song para búsqueda rápida
+        val existingSongsMap = existingSongs.associateBy { it.filePath }
+
+        var newSongsCount = 0
+        var skippedSongsCount = 0
+
+        // ✅ Insertar solo canciones que no existen
         newSongs.forEach { newSong ->
-            val exists = existingSongs.any { it.filePath == newSong.filePath }
-            if (!exists) {
-                val newId = repository.insertSong(newSong)
-                Log.d("MapScreen", "➕ Nueva canción insertada: ${newSong.title} (ID: $newId)")
-            } else {
+            if (existingSongsMap.containsKey(newSong.filePath)) {
+                // La canción ya existe, saltar
+                skippedSongsCount++
                 Log.d("MapScreen", "⏭️ Canción ya existe: ${newSong.title}")
+            } else {
+                // Insertar nueva canción
+                val newId = repository.insertSong(newSong)
+                if (newId != -1L) {
+                    newSongsCount++
+                    Log.d("MapScreen", "➕ Nueva canción insertada: ${newSong.title} (ID: $newId)")
+                } else {
+                    Log.e("MapScreen", "❌ Error insertando canción: ${newSong.title}")
+                }
             }
         }
 
-        Log.d("MapScreen", "✅ BD actualizada")
+        Log.d("MapScreen", "✅ BD actualizada - Nuevas: $newSongsCount, Saltadas: $skippedSongsCount")
     }
 
-    // Función para cargar canciones SOLO de directorios seleccionados
-    val loadSongs = {
+    // ✅ CORREGIDO: Función para cargar canciones con parámetro opcional
+    val loadSongs: (Boolean) -> Unit = { forceRescan ->
         coroutineScope.launch {
             try {
                 isLoading = true
@@ -68,54 +87,46 @@ fun MapScreen(
                 // 1. Obtener directorios configurados
                 val directories = repository.getAllMusicDirectories()
                 Log.d("MapScreen", "📁 Directorios configurados: ${directories.size}")
-                directories.forEachIndexed { i, dir ->
-                    Log.d("MapScreen", "  $i: '${dir.name}' -> '${dir.path}'")
-                }
+
+                // ✅ VERIFICAR SI HAY CAMBIOS EN LOS DIRECTORIOS
+                val directoriesChanged = directories != currentDirectories
+                currentDirectories = directories
 
                 if (directories.isEmpty()) {
                     errorMessage = "No hay carpetas de música agregadas. Ve a 'Carpetas de Música' para agregar algunas."
                     availableSongs = emptyList()
                     Log.w("MapScreen", "⚠️ No hay directorios configurados")
                 } else {
-                    // 2. Escanear música SOLO de los directorios seleccionados
-                    val scanner = MusicScanner(context)
-                    Log.d("MapScreen", "🔍 Iniciando escaneo real con SAF...")
-                    val scannedSongs = scanner.scanDirectoriesForMusic(directories)
-                    Log.d("MapScreen", "📊 Canciones encontradas en directorios: ${scannedSongs.size}")
+                    // ✅ DECIDIR SI ESCANEAR O NO
+                    val existingSongsCount = repository.getAllSongs().size
+                    val shouldScan = forceRescan || directoriesChanged || existingSongsCount == 0
 
-                    if (scannedSongs.isEmpty()) {
-                        // ✅ DEBUG: Probar MediaStore
-                        Log.d("MapScreen", "🔍 Probando MediaStore...")
-                        val mediaStoreSongs = scanner.debugMediaStore()
+                    if (shouldScan) {
+                        Log.d("MapScreen", "🔍 Iniciando escaneo (forceRescan: $forceRescan, directoriesChanged: $directoriesChanged, noSongs: ${existingSongsCount == 0})")
 
-                        errorMessage = """
-                            No se encontraron canciones en las carpetas seleccionadas.
-                            
-                            Directorios configurados:
-                            ${directories.joinToString("\n") { "• ${it.name} -> ${it.path}" }}
-                            
-                            MediaStore encontró: ${mediaStoreSongs.size} canciones
-                            
-                            Posibles soluciones:
-                            1. Espera a que Android indexe los archivos
-                            2. Reinicia el dispositivo
-                            3. Usa una app de gestión de archivos para escanear medios
-                        """.trimIndent()
-                        availableSongs = emptyList()
-                        Log.e("MapScreen", "❌ No se encontraron canciones")
-                    } else {
-                        // 3. Guardar en BD
-                        clearAndSaveSongs(repository, scannedSongs)
+                        // 2. Escanear música SOLO de los directorios seleccionados
+                        val scanner = MusicScanner(context)
+                        val scannedSongs = scanner.scanDirectoriesForMusic(directories)
+                        Log.d("MapScreen", "📊 Canciones encontradas en directorios: ${scannedSongs.size}")
 
-                        // 4. Obtener canciones actualizadas
-                        availableSongs = repository.getAllSongs()
-                        Log.d("MapScreen", "💾 Canciones en BD: ${availableSongs.size}")
-                        Log.d("MapScreen", "✅ Canciones cargadas exitosamente")
+                        if (scannedSongs.isEmpty()) {
+                            errorMessage = "No se encontraron canciones en las carpetas seleccionadas."
+                            availableSongs = emptyList()
+                            Log.e("MapScreen", "❌ No se encontraron canciones")
+                        } else {
+                            // 3. Guardar en BD (evitando duplicados)
+                            clearAndSaveSongs(repository, scannedSongs)
 
-                        // Mostrar información de las canciones encontradas
-                        availableSongs.take(5).forEachIndexed { index, song ->
-                            Log.d("MapScreen", "🎵 Canción $index: ${song.title} - ${song.artist}")
+                            // 4. Obtener canciones actualizadas
+                            availableSongs = repository.getAllSongs()
+                            Log.d("MapScreen", "💾 Canciones en BD después del escaneo: ${availableSongs.size}")
+                            Log.d("MapScreen", "✅ Canciones cargadas exitosamente")
                         }
+                    } else {
+                        // ✅ USAR CANCIONES EXISTENTES de la BD
+                        availableSongs = repository.getAllSongs()
+                        Log.d("MapScreen", "📊 Usando ${availableSongs.size} canciones existentes de la BD")
+                        Log.d("MapScreen", "✅ Canciones cargadas desde BD (sin re-escaneo)")
                     }
                 }
             } catch (e: Exception) {
@@ -129,9 +140,18 @@ fun MapScreen(
         }
     }
 
-    // Cargar canciones al entrar
+    // ✅ CORREGIDO: Cargar canciones al entrar
     LaunchedEffect(Unit) {
-        loadSongs()
+        loadSongs(false) // No forzar escaneo la primera vez
+    }
+
+    // ✅ CORREGIDO: ESCUCHAR CAMBIOS EN LOS DIRECTORIOS
+    LaunchedEffect(repository.getAllMusicDirectories()) {
+        val newDirectories = repository.getAllMusicDirectories()
+        if (newDirectories != currentDirectories) {
+            Log.d("MapScreen", "🔄 Se detectaron cambios en los directorios, re-escaneando...")
+            loadSongs(true) // Forzar re-escaneo
+        }
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -154,7 +174,7 @@ fun MapScreen(
                             if (availableSongs.isEmpty()) {
                                 errorMessage = "No hay canciones disponibles. Recargando..."
                                 Log.w("MapScreen", "⚠️ No hay canciones, recargando...")
-                                loadSongs() // Recargar por si acaso
+                                loadSongs(true) // Recargar forzando escaneo
                             } else {
                                 Log.d("MapScreen", "🎭 Mostrando selector con ${availableSongs.size} canciones")
                                 showSongPicker = true
@@ -194,33 +214,75 @@ fun MapScreen(
             songs = availableSongs,
             onDismiss = {
                 showSongPicker = false
-                detectedStreetName = null
                 selectedLocation = null
                 Log.d("MapScreen", "❌ Selector de canciones cerrado")
             },
             onSongSelected = { song ->
+                Log.d("MapScreen", "🎯 Canción seleccionada: '${song.title}' - ID: ${song.id}")
                 selectedLocation?.let { (lat, lon) ->
+                    // ✅ SAVE the street name before clearing variables
+                    val streetNameForAssignment = detectedStreetName
+
                     coroutineScope.launch {
                         try {
-                            Log.d("MapScreen", "🎯 Creando asignación: '${song.title}' en '$detectedStreetName'")
+                            // ✅ VERIFICACIÓN EXTRA del ID y street name
+                            if (song.id == 0L) {
+                                Log.e("MapScreen", "❌ ERROR CRÍTICO: Song ID es 0 para: ${song.title}")
+                                errorMessage = "Error: La canción no tiene un ID válido. Recarga las canciones."
+                                return@launch
+                            }
+
+                            if (streetNameForAssignment == null) {
+                                Log.e("MapScreen", "❌ ERROR: Street name es null")
+                                errorMessage = "Error: No se pudo detectar el nombre de la calle."
+                                return@launch
+                            }
+
+                            Log.d("MapScreen", "🎯 Creando asignación: '${song.title}' (ID: ${song.id}) en '$streetNameForAssignment'")
+
                             val assignment = StreetAssignment(
-                                streetName = detectedStreetName!!,
+                                streetName = streetNameForAssignment, // ✅ Use the saved street name
                                 latitude = lat,
                                 longitude = lon,
                                 songId = song.id
                             )
-                            repository.insertStreetAssignment(assignment)
-                            onAssignmentCreated()
 
-                            showSongPicker = false
-                            detectedStreetName = null
-                            selectedLocation = null
-                            Log.d("MapScreen", "✅ Asignación creada exitosamente")
+                            val assignmentId = repository.insertStreetAssignment(assignment)
+
+                            if (assignmentId != -1L) {
+                                Log.d("MapScreen", "✅ Asignación creada exitosamente (ID: $assignmentId)")
+
+                                // ✅ VERIFICAR que la asignación se guardó
+                                val allAssignments = repository.getAllAssignments()
+                                val savedAssignment = allAssignments.find { it.id == assignmentId }
+                                if (savedAssignment != null) {
+                                    Log.d("MapScreen", "✅ Asignación verificada en BD: ${savedAssignment.streetName} -> Song ID: ${savedAssignment.songId}")
+                                    onAssignmentCreated()
+                                } else {
+                                    Log.e("MapScreen", "❌ Asignación no encontrada en BD después de guardar")
+                                    errorMessage = "Error: La asignación no se guardó correctamente."
+                                }
+                            } else {
+                                Log.e("MapScreen", "❌ Error creando asignación en la BD")
+                                errorMessage = "Error: No se pudo crear la asignación en la base de datos."
+                            }
+
                         } catch (e: Exception) {
                             errorMessage = "Error al crear asignación: ${e.message}"
                             Log.e("MapScreen", "💥 Error creando asignación", e)
+                        } finally {
+                            // ✅ CLEAR variables AFTER the assignment is created
+                            showSongPicker = false
+                            detectedStreetName = null
+                            selectedLocation = null
                         }
                     }
+                } ?: run {
+                    // If selectedLocation is null
+                    Log.e("MapScreen", "❌ selectedLocation es null")
+                    errorMessage = "Error: La ubicación seleccionada no es válida."
+                    showSongPicker = false
+                    detectedStreetName = null
                 }
             }
         )
