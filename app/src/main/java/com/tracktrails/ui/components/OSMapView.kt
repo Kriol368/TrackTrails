@@ -27,6 +27,8 @@ fun OSMMapView(
     val context = LocalContext.current
     var mapView by remember { mutableStateOf<MapView?>(null) }
 
+    val defaultZoom = remember { 20.0 }
+
     LaunchedEffect(Unit) {
         Configuration.getInstance().load(
             context,
@@ -38,7 +40,7 @@ fun OSMMapView(
     LaunchedEffect(initialLocation) {
         if (initialLocation != null && mapView != null) {
             mapView?.controller?.animateTo(initialLocation)
-
+            mapView?.controller?.setZoom(defaultZoom)
             mapView?.invalidate()
         }
     }
@@ -50,12 +52,11 @@ fun OSMMapView(
                 setMultiTouchControls(true)
 
                 if (initialLocation != null) {
-                    controller.setZoom(15.0)
+                    controller.setZoom(defaultZoom)
                     controller.setCenter(initialLocation)
-
                 } else {
-                    controller.setZoom(15.0)
-                    controller.setCenter(GeoPoint(40.7128, -74.0060))
+                    controller.setZoom(defaultZoom)
+                    controller.setCenter(GeoPoint(40.1747281, -0.0415713))
                 }
 
                 val locationOverlay = MyLocationNewOverlay(GpsMyLocationProvider(context), this)
