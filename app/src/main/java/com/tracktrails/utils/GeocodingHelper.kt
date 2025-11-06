@@ -12,16 +12,14 @@ class GeocodingHelper {
         private const val NOMINATIM_URL = "https://nominatim.openstreetmap.org/reverse"
         private val streetCache = mutableMapOf<String, String>()
         private var lastRequestTime = 0L
-        private const val MIN_REQUEST_INTERVAL = 2000L // ✅ 2 segundos entre requests
+        private const val MIN_REQUEST_INTERVAL = 2000L
 
         suspend fun getStreetNameFromCoordinates(lat: Double, lon: Double): String? {
             return withContext(Dispatchers.IO) {
                 try {
-                    // ✅ Cache por coordenadas (aproximadas a 6 decimales)
                     val cacheKey = "${"%.6f".format(lat)}_${"%.6f".format(lon)}"
                     streetCache[cacheKey]?.let { return@withContext it }
 
-                    // ✅ Rate limiting
                     val currentTime = System.currentTimeMillis()
                     if (currentTime - lastRequestTime < MIN_REQUEST_INTERVAL) {
                         Log.d("GeocodingHelper", "Rate limiting - skipping request")
@@ -34,7 +32,7 @@ class GeocodingHelper {
                     val connection = url.openConnection() as HttpsURLConnection
                     connection.requestMethod = "GET"
                     connection.setRequestProperty("User-Agent", "TrackTrails-App/1.0")
-                    connection.readTimeout = 10000 // ✅ 10 segundos timeout
+                    connection.readTimeout = 10000
                     connection.connectTimeout = 10000
 
                     connection.inputStream.bufferedReader().use { reader ->
@@ -57,7 +55,6 @@ class GeocodingHelper {
                 val jsonObject = JSONObject(json)
                 val address = jsonObject.getJSONObject("address")
 
-                // ✅ Prioridad de nombres de calles
                 when {
                     address.has("road") -> address.getString("road")
                     address.has("pedestrian") -> address.getString("pedestrian")
@@ -71,7 +68,6 @@ class GeocodingHelper {
             }
         }
 
-        // ✅ Limpiar cache periódicamente
         fun clearCache() {
             streetCache.clear()
         }

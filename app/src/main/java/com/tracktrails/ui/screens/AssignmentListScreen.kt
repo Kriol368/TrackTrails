@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Notifications
@@ -56,9 +57,8 @@ fun AssignmentListScreen(
                 }
                 Spacer(modifier = Modifier.width(8.dp))
                 Button(onClick = onNavigateToMap) {
-                    Icon(Icons.Default.Email, contentDescription = "Add Assignment")
+                    Icon(Icons.Default.Add, contentDescription = "Add Assignment")
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Add New")
                 }
             }
         }

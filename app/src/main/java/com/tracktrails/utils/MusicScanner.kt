@@ -12,6 +12,7 @@ import com.tracktrails.domain.models.Song
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.FileDescriptor
+import androidx.core.net.toUri
 
 class MusicScanner(private val context: Context) {
 
@@ -29,7 +30,7 @@ class MusicScanner(private val context: Context) {
             Log.d("MusicScanner", "🔍 Escaneando directorio $index: '${directory.path}'")
 
             try {
-                val directoryUri = Uri.parse(directory.path)
+                val directoryUri = directory.path.toUri()
                 Log.d("MusicScanner", "📁 URI del directorio: $directoryUri")
 
                 val songsInDir = scanDirectoryWithSAF(directoryUri)
@@ -49,7 +50,6 @@ class MusicScanner(private val context: Context) {
         } else {
             Log.w("MusicScanner", "⚠️ NO SE ENCONTRÓ NINGUNA CANCIÓN")
 
-            // DEBUG: Probar escaneo manual de un directorio conocido
             testManualScan()
         }
 
@@ -61,15 +61,12 @@ class MusicScanner(private val context: Context) {
         val contentResolver: ContentResolver = context.contentResolver
 
         try {
-            // ✅ Obtener el document ID del directorio
             val docId = DocumentsContract.getTreeDocumentId(directoryUri)
             Log.d("MusicScanner", "📄 Document ID: $docId")
 
-            // ✅ Construir URI para listar los contenidos del directorio
             val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(directoryUri, docId)
             Log.d("MusicScanner", "👶 Children URI: $childrenUri")
 
-            // ✅ Consultar los archivos en el directorio
             val cursor: Cursor? = contentResolver.query(
                 childrenUri,
                 arrayOf(
@@ -103,14 +100,12 @@ class MusicScanner(private val context: Context) {
                     Log.d("MusicScanner", "📄 Procesando: $displayName (mime: $mimeType)")
 
                     when {
-                        // ✅ Es un directorio - escanear recursivamente
                         mimeType == DocumentsContract.Document.MIME_TYPE_DIR -> {
                             Log.d("MusicScanner", "📁 Subdirectorio: $displayName")
                             val childUri = DocumentsContract.buildDocumentUriUsingTree(directoryUri, documentId)
                             songs.addAll(scanDirectoryWithSAF(childUri))
                         }
 
-                        // ✅ Es un archivo de audio - procesarlo
                         isAudioFile(displayName, mimeType) -> {
                             Log.d("MusicScanner", "🎵 Archivo de audio: $displayName")
                             val song = createSongFromDocument(directoryUri, documentId, displayName)
@@ -136,16 +131,14 @@ class MusicScanner(private val context: Context) {
 
     private fun createSongFromDocument(treeUri: Uri, documentId: String, displayName: String): Song? {
         return try {
-            // ✅ Construir URI del documento
             val documentUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, documentId)
             Log.d("MusicScanner", "📄 Creando canción desde: $documentUri")
 
-            // ✅ Obtener metadatos del archivo
             val metadata = getAudioMetadataFromUri(documentUri)
 
             Song(
                 id = 0,
-                filePath = documentUri.toString(), // Guardamos el URI, no la ruta de archivo
+                filePath = documentUri.toString(),
                 title = metadata.title ?: displayName.substringBeforeLast("."),
                 artist = metadata.artist ?: "Unknown Artist",
                 duration = metadata.duration ?: 0L,
@@ -153,10 +146,9 @@ class MusicScanner(private val context: Context) {
             )
         } catch (e: Exception) {
             Log.e("MusicScanner", "Error creando song desde documento: $displayName", e)
-            // ✅ FALLBACK: información básica
             Song(
                 id = 0,
-                filePath = "content://$documentId", // Fallback URI
+                filePath = "content://$documentId",
                 title = displayName.substringBeforeLast("."),
                 artist = "Unknown Artist",
                 duration = 0L,
@@ -168,7 +160,6 @@ class MusicScanner(private val context: Context) {
     private fun getAudioMetadataFromUri(uri: Uri): AudioMetadata {
         val retriever = MediaMetadataRetriever()
         return try {
-            // ✅ Para URIs de DocumentsContract, necesitamos usar FileDescriptor
             val parcelFileDescriptor = context.contentResolver.openFileDescriptor(uri, "r")
             parcelFileDescriptor?.use { pfd ->
                 val fileDescriptor: FileDescriptor = pfd.fileDescriptor
@@ -202,10 +193,8 @@ class MusicScanner(private val context: Context) {
 
         val fileName = displayName.lowercase()
 
-        // ✅ Verificar por extensión
         val isAudioByExtension = audioExtensions.any { fileName.endsWith(it) }
 
-        // ✅ Verificar por MIME type
         val isAudioByMime = mimeType?.startsWith("audio/") == true ||
                 audioMimeTypes.any { mimeType == it }
 
@@ -220,7 +209,6 @@ class MusicScanner(private val context: Context) {
     private fun testManualScan() {
         Log.d("MusicScanner", "🔍 TEST MANUAL: Verificando directorios comunes...")
 
-        // Probar algunos directorios comunes
         val commonDirs = listOf(
             "Music",
             "Downloads",
@@ -241,7 +229,6 @@ class MusicScanner(private val context: Context) {
         val duration: Long? = null
     )
 
-    // ✅ Función auxiliar para debug
     suspend fun debugMediaStore(): List<Song> = withContext(Dispatchers.IO) {
         val musicList = mutableListOf<Song>()
         val contentResolver: ContentResolver = context.contentResolver
@@ -260,7 +247,7 @@ class MusicScanner(private val context: Context) {
             val cursor: Cursor? = contentResolver.query(
                 android.provider.MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
                 projection,
-                null, // Sin filtros
+                null,
                 null,
                 null
             )

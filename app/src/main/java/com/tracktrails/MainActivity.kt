@@ -55,7 +55,6 @@ class MainActivity : ComponentActivity() {
             repository = MusicRepository(this)
             playbackManager = PlaybackManager(this, repository)
 
-            // ✅ AGREGAR OBSERVER SOLO DESPUÉS de inicialización exitosa
             lifecycle.addObserver(playbackManager)
 
             setContent {
@@ -165,7 +164,6 @@ fun MainAppContent(
                             currentScreen = Screen.DirectorySelection
                         },
                         onAssignmentDeleted = {
-                            // Refresh if needed
                         }
                     )
                 }
@@ -184,7 +182,6 @@ fun MainAppContent(
                             currentScreen = Screen.AssignmentList
                         },
                         onDirectoriesUpdated = {
-                            // Refresh songs when directories are updated
                         }
                     )
                 }
