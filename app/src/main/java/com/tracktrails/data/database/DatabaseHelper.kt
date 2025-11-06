@@ -9,7 +9,7 @@ class DatabaseHelper(context: Context) :
 
     companion object {
         const val DATABASE_NAME = "tracktrails.db"
-        const val DATABASE_VERSION = 1
+        const val DATABASE_VERSION = 1  // ⚠️ Volvemos a la versión 1
 
         const val TABLE_SONGS = "songs"
         const val COLUMN_SONG_ID = "id"
@@ -49,7 +49,7 @@ class DatabaseHelper(context: Context) :
         val createAssignmentsTable = """
             CREATE TABLE $TABLE_STREET_ASSIGNMENTS (
                 $COLUMN_ASSIGNMENT_ID INTEGER PRIMARY KEY AUTOINCREMENT,
-                $COLUMN_STREET_NAME TEXT NOT NULL,
+                $COLUMN_STREET_NAME TEXT NOT NULL,  -- ⚠️ SIN UNIQUE
                 $COLUMN_LATITUDE REAL NOT NULL,
                 $COLUMN_LONGITUDE REAL NOT NULL,
                 $COLUMN_SONG_ID_FK INTEGER NOT NULL,
@@ -66,7 +66,6 @@ class DatabaseHelper(context: Context) :
                  $COLUMN_DATE_ADDED INTEGER NOT NULL
             )
         """.trimIndent()
-
 
         db.execSQL(createSongsTable)
         db.execSQL(createAssignmentsTable)

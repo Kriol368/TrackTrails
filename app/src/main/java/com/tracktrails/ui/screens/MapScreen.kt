@@ -239,6 +239,7 @@ fun MapScreen(
                 selectedLocation = null
                 Log.d("MapScreen", "❌ Selector de canciones cerrado")
             },
+// En MapScreen.kt - modificar SOLO el bloque onSongSelected:
             onSongSelected = { song ->
                 Log.d("MapScreen", "🎯 Canción seleccionada: '${song.title}' - ID: ${song.id}")
                 selectedLocation?.let { (lat, lon) ->
@@ -258,7 +259,7 @@ fun MapScreen(
                                 return@launch
                             }
 
-                            Log.d("MapScreen", "🎯 Creando asignación: '${song.title}' (ID: ${song.id}) en '$streetNameForAssignment'")
+                            Log.d("MapScreen", "🎯 Creando/Actualizando asignación: '${song.title}' en '$streetNameForAssignment'")
 
                             val assignment = StreetAssignment(
                                 streetName = streetNameForAssignment,
@@ -267,23 +268,31 @@ fun MapScreen(
                                 songId = song.id
                             )
 
-                            val assignmentId = repository.insertStreetAssignment(assignment)
+                            // ⚠️ CAMBIO IMPORTANTE: Usar la nueva función que sobrescribe automáticamente
+                            val assignmentId = repository.insertOrUpdateStreetAssignment(assignment)
 
                             if (assignmentId != -1L) {
-                                Log.d("MapScreen", "✅ Asignación creada exitosamente (ID: $assignmentId)")
+                                Log.d("MapScreen", "✅ Asignación guardada exitosamente (ID: $assignmentId)")
 
-                                val allAssignments = repository.getAllAssignments()
-                                val savedAssignment = allAssignments.find { it.id == assignmentId }
-                                if (savedAssignment != null) {
-                                    Log.d("MapScreen", "✅ Asignación verificada en BD: ${savedAssignment.streetName} -> Song ID: ${savedAssignment.songId}")
+                                // Verificar que se guardó correctamente
+                                val savedAssignment = repository.getAssignmentByStreetName(streetNameForAssignment)
+                                if (savedAssignment != null && savedAssignment.songId == song.id) {
+                                    Log.d("MapScreen", "✅ Asignación verificada: '${savedAssignment.streetName}' -> '${song.title}'")
                                     onAssignmentCreated()
+
+                                    // ⚠️ MENSAJE INFORMATIVO: Mostrar si fue creación o actualización
+                                    val existingSong = repository.getAllSongs().find { it.id == savedAssignment.songId }
+                                    if (existingSong != null) {
+                                        // Podrías mostrar un Toast o mensaje indicando que se actualizó
+                                        Log.d("MapScreen", "🔄 Asignación actualizada para: $streetNameForAssignment")
+                                    }
                                 } else {
-                                    Log.e("MapScreen", "❌ Asignación no encontrada en BD después de guardar")
+                                    Log.e("MapScreen", "❌ Asignación no encontrada o incorrecta después de guardar")
                                     errorMessage = "Error: La asignación no se guardó correctamente."
                                 }
                             } else {
-                                Log.e("MapScreen", "❌ Error creando asignación en la BD")
-                                errorMessage = "Error: No se pudo crear la asignación en la base de datos."
+                                Log.e("MapScreen", "❌ Error guardando asignación en la BD")
+                                errorMessage = "Error: No se pudo guardar la asignación en la base de datos."
                             }
 
                         } catch (e: Exception) {
@@ -296,13 +305,11 @@ fun MapScreen(
                         }
                     }
                 } ?: run {
-                    // If selectedLocation is null
                     Log.e("MapScreen", "❌ selectedLocation es null")
                     errorMessage = "Error: La ubicación seleccionada no es válida."
                     showSongPicker = false
                     detectedStreetName = null
                 }
-            }
-        )
+            }        )
     }
 }

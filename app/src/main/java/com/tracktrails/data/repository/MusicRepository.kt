@@ -4,6 +4,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
+import android.util.Log
 import com.tracktrails.data.database.DatabaseHelper
 import com.tracktrails.domain.models.MusicDirectory
 import com.tracktrails.domain.models.Song
@@ -18,6 +19,83 @@ class MusicRepository(context: Context) {
 
     private fun getReadableDatabase(): SQLiteDatabase {
         return dbHelper.readableDatabase
+    }
+
+    // ⚠️ FUNCIÓN MODIFICADA: Ahora SOBRESCRIBE automáticamente
+    fun insertOrUpdateStreetAssignment(assignment: StreetAssignment): Long {
+        val db = getWritableDatabase()
+
+        // Primero verificar si ya existe una asignación para esta calle
+        val existingAssignment = getAssignmentByStreetName(assignment.streetName)
+
+        return if (existingAssignment != null) {
+            // ⚠️ SOBRESCRIBIR la asignación existente
+            Log.d("MusicRepository", "🔄 Sobrescribiendo asignación existente para: '${assignment.streetName}'")
+
+            val values = ContentValues().apply {
+                put(DatabaseHelper.COLUMN_SONG_ID_FK, assignment.songId)
+                put(DatabaseHelper.COLUMN_LATITUDE, assignment.latitude)
+                put(DatabaseHelper.COLUMN_LONGITUDE, assignment.longitude)
+                put(DatabaseHelper.COLUMN_DATE_CREATED, assignment.dateCreated)
+            }
+
+            val rowsAffected = db.update(
+                DatabaseHelper.TABLE_STREET_ASSIGNMENTS,
+                values,
+                "${DatabaseHelper.COLUMN_STREET_NAME} = ?",
+                arrayOf(assignment.streetName)
+            )
+
+            if (rowsAffected > 0) {
+                Log.d("MusicRepository", "✅ Asignación sobrescrita: '${assignment.streetName}' -> Nueva canción ID: ${assignment.songId}")
+                existingAssignment.id // Devolver el ID existente
+            } else {
+                Log.e("MusicRepository", "❌ Error al sobrescribir asignación para: ${assignment.streetName}")
+                -1L
+            }
+        } else {
+            // ⚠️ CREAR nueva asignación
+            val values = ContentValues().apply {
+                put(DatabaseHelper.COLUMN_STREET_NAME, assignment.streetName)
+                put(DatabaseHelper.COLUMN_LATITUDE, assignment.latitude)
+                put(DatabaseHelper.COLUMN_LONGITUDE, assignment.longitude)
+                put(DatabaseHelper.COLUMN_SONG_ID_FK, assignment.songId)
+                put(DatabaseHelper.COLUMN_DATE_CREATED, assignment.dateCreated)
+            }
+
+            val result = db.insert(DatabaseHelper.TABLE_STREET_ASSIGNMENTS, null, values)
+            if (result == -1L) {
+                Log.e("MusicRepository", "❌ Error en BD al insertar asignación para: ${assignment.streetName}")
+            } else {
+                Log.d("MusicRepository", "✅ Nueva asignación creada: '${assignment.streetName}' -> Canción ID: ${assignment.songId}")
+            }
+            result
+        }
+    }
+
+    // ⚠️ NUEVA FUNCIÓN: Obtener asignación por nombre de calle
+    fun getAssignmentByStreetName(streetName: String): StreetAssignment? {
+        val db = getReadableDatabase()
+        val cursor: Cursor? = db.query(
+            DatabaseHelper.TABLE_STREET_ASSIGNMENTS,
+            null,
+            "${DatabaseHelper.COLUMN_STREET_NAME} = ?",
+            arrayOf(streetName),
+            null, null, null
+        )
+
+        return cursor?.use {
+            if (it.moveToFirst()) {
+                cursorToAssignment(it)
+            } else {
+                null
+            }
+        }
+    }
+
+    // ⚠️ FUNCIÓN MANTENIDA: Para compatibilidad (pero ahora usa insertOrUpdate internamente)
+    fun insertStreetAssignment(assignment: StreetAssignment): Long {
+        return insertOrUpdateStreetAssignment(assignment)
     }
 
     fun insertSong(song: Song): Long {
@@ -59,24 +137,12 @@ class MusicRepository(context: Context) {
         )
     }
 
-    fun insertStreetAssignment(assignment: StreetAssignment): Long {
-        val db = getWritableDatabase()
-        val values = ContentValues().apply {
-            put(DatabaseHelper.COLUMN_STREET_NAME, assignment.streetName)
-            put(DatabaseHelper.COLUMN_LATITUDE, assignment.latitude)
-            put(DatabaseHelper.COLUMN_LONGITUDE, assignment.longitude)
-            put(DatabaseHelper.COLUMN_SONG_ID_FK, assignment.songId)
-            put(DatabaseHelper.COLUMN_DATE_CREATED, assignment.dateCreated)
-        }
-        return db.insert(DatabaseHelper.TABLE_STREET_ASSIGNMENTS, null, values)
-    }
-
     fun getAllAssignments(): List<StreetAssignment> {
         val assignments = mutableListOf<StreetAssignment>()
         val db = getReadableDatabase()
         val cursor: Cursor? = db.query(
             DatabaseHelper.TABLE_STREET_ASSIGNMENTS,
-            null, null, null, null, null, null
+            null, null, null, null, null, "${DatabaseHelper.COLUMN_DATE_CREATED} DESC"
         )
 
         cursor?.use { c ->
@@ -93,6 +159,16 @@ class MusicRepository(context: Context) {
             DatabaseHelper.TABLE_STREET_ASSIGNMENTS,
             "${DatabaseHelper.COLUMN_ASSIGNMENT_ID} = ?",
             arrayOf(assignmentId.toString())
+        ) > 0
+    }
+
+    // ⚠️ NUEVA FUNCIÓN: Eliminar asignación por nombre de calle
+    fun deleteAssignmentByStreetName(streetName: String): Boolean {
+        val db = getWritableDatabase()
+        return db.delete(
+            DatabaseHelper.TABLE_STREET_ASSIGNMENTS,
+            "${DatabaseHelper.COLUMN_STREET_NAME} = ?",
+            arrayOf(streetName)
         ) > 0
     }
 
