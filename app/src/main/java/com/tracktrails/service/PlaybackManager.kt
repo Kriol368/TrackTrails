@@ -28,6 +28,8 @@ class PlaybackManager(
     private val _currentStreet = MutableStateFlow<String?>(null)
     val currentStreet: StateFlow<String?> = _currentStreet
 
+    private var lastPlayedStreet: String? = null
+    private var lastPlayedSongId: Long = -1L
     private var isServiceBound = false
 
     init {
@@ -58,6 +60,8 @@ class PlaybackManager(
 
         _playbackState.value = PlaybackState.Stopped
         _currentStreet.value = null
+        lastPlayedStreet = null
+        lastPlayedSongId = -1L
     }
 
     fun pausePlayback() {
@@ -107,12 +111,29 @@ class PlaybackManager(
             if (assignment != null) {
                 val song = repository.getAllSongs().find { it.id == assignment.songId }
                 song?.let {
-                    playbackService?.playSongOnStreet(it, street)
-                    _playbackState.value = PlaybackState.Playing(song = it, street = street)
+                    if (street != lastPlayedStreet || it.id != lastPlayedSongId) {
+                        playbackService?.playSongOnStreet(it, street)
+                        _playbackState.value = PlaybackState.Playing(song = it, street = street)
+                        lastPlayedStreet = street
+                        lastPlayedSongId = it.id
+                    } else {
+                        if (_playbackState.value is PlaybackState.Playing) {
+                            val currentState = _playbackState.value as PlaybackState.Playing
+                            if (currentState.song?.id != it.id || currentState.street != street) {
+                                _playbackState.value = PlaybackState.Playing(song = it, street = street)
+                            }
+                        }
+                    }
                 }
             } else {
-                playbackService?.stopPlayback()
-                _playbackState.value = PlaybackState.Playing(song = null, street = street)
+                if (lastPlayedStreet != null) {
+                    playbackService?.stopPlayback()
+                    _playbackState.value = PlaybackState.Playing(song = null, street = street)
+                    lastPlayedStreet = null
+                    lastPlayedSongId = -1L
+                } else {
+                    _playbackState.value = PlaybackState.Playing(song = null, street = street)
+                }
             }
         }
     }
