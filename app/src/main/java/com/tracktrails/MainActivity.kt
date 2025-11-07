@@ -151,7 +151,12 @@ fun MainAppContent(
     val playbackState by playbackManager.playbackState.collectAsState()
     val currentStreet by playbackManager.currentStreet.collectAsState()
 
-    Column(modifier = Modifier.fillMaxSize()) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+            .navigationBarsPadding()
+    ) {
         Box(modifier = Modifier.weight(1f)) {
             when (currentScreen) {
                 Screen.AssignmentList -> {
