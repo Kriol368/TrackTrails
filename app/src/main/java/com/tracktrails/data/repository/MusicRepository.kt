@@ -21,16 +21,13 @@ class MusicRepository(context: Context) {
         return dbHelper.readableDatabase
     }
 
-    // ⚠️ FUNCIÓN MODIFICADA: Ahora SOBRESCRIBE automáticamente
     fun insertOrUpdateStreetAssignment(assignment: StreetAssignment): Long {
         val db = getWritableDatabase()
 
-        // Primero verificar si ya existe una asignación para esta calle
         val existingAssignment = getAssignmentByStreetName(assignment.streetName)
 
         return if (existingAssignment != null) {
-            // ⚠️ SOBRESCRIBIR la asignación existente
-            Log.d("MusicRepository", "🔄 Sobrescribiendo asignación existente para: '${assignment.streetName}'")
+            Log.d("MusicRepository", "Overwriting existing assignment for: '${assignment.streetName}'")
 
             val values = ContentValues().apply {
                 put(DatabaseHelper.COLUMN_SONG_ID_FK, assignment.songId)
@@ -47,14 +44,13 @@ class MusicRepository(context: Context) {
             )
 
             if (rowsAffected > 0) {
-                Log.d("MusicRepository", "✅ Asignación sobrescrita: '${assignment.streetName}' -> Nueva canción ID: ${assignment.songId}")
-                existingAssignment.id // Devolver el ID existente
+                Log.d("MusicRepository", "Assignment overwritten: '${assignment.streetName}' -> New song ID: ${assignment.songId}")
+                existingAssignment.id
             } else {
-                Log.e("MusicRepository", "❌ Error al sobrescribir asignación para: ${assignment.streetName}")
+                Log.e("MusicRepository", "Error overwriting assignment for: ${assignment.streetName}")
                 -1L
             }
         } else {
-            // ⚠️ CREAR nueva asignación
             val values = ContentValues().apply {
                 put(DatabaseHelper.COLUMN_STREET_NAME, assignment.streetName)
                 put(DatabaseHelper.COLUMN_LATITUDE, assignment.latitude)
@@ -65,18 +61,17 @@ class MusicRepository(context: Context) {
 
             val result = db.insert(DatabaseHelper.TABLE_STREET_ASSIGNMENTS, null, values)
             if (result == -1L) {
-                Log.e("MusicRepository", "❌ Error en BD al insertar asignación para: ${assignment.streetName}")
+                Log.e("MusicRepository", "Database error inserting assignment for: ${assignment.streetName}")
             } else {
-                Log.d("MusicRepository", "✅ Nueva asignación creada: '${assignment.streetName}' -> Canción ID: ${assignment.songId}")
+                Log.d("MusicRepository", "New assignment created: '${assignment.streetName}' -> Song ID: ${assignment.songId}")
             }
             result
         }
     }
 
-    // ⚠️ NUEVA FUNCIÓN: Obtener asignación por nombre de calle
     fun getAssignmentByStreetName(streetName: String): StreetAssignment? {
         val db = getReadableDatabase()
-        val cursor: Cursor? = db.query(
+        val cursor: Cursor = db.query(
             DatabaseHelper.TABLE_STREET_ASSIGNMENTS,
             null,
             "${DatabaseHelper.COLUMN_STREET_NAME} = ?",
@@ -84,7 +79,7 @@ class MusicRepository(context: Context) {
             null, null, null
         )
 
-        return cursor?.use {
+        return cursor.use {
             if (it.moveToFirst()) {
                 cursorToAssignment(it)
             } else {
@@ -93,10 +88,6 @@ class MusicRepository(context: Context) {
         }
     }
 
-    // ⚠️ FUNCIÓN MANTENIDA: Para compatibilidad (pero ahora usa insertOrUpdate internamente)
-    fun insertStreetAssignment(assignment: StreetAssignment): Long {
-        return insertOrUpdateStreetAssignment(assignment)
-    }
 
     fun insertSong(song: Song): Long {
         val db = getWritableDatabase()
@@ -113,12 +104,12 @@ class MusicRepository(context: Context) {
     fun getAllSongs(): List<Song> {
         val songs = mutableListOf<Song>()
         val db = getReadableDatabase()
-        val cursor: Cursor? = db.query(
+        val cursor: Cursor = db.query(
             DatabaseHelper.TABLE_SONGS,
             null, null, null, null, null, null
         )
 
-        cursor?.use { c ->
+        cursor.use { c ->
             while (c.moveToNext()) {
                 songs.add(cursorToSong(c))
             }
@@ -140,12 +131,12 @@ class MusicRepository(context: Context) {
     fun getAllAssignments(): List<StreetAssignment> {
         val assignments = mutableListOf<StreetAssignment>()
         val db = getReadableDatabase()
-        val cursor: Cursor? = db.query(
+        val cursor: Cursor = db.query(
             DatabaseHelper.TABLE_STREET_ASSIGNMENTS,
             null, null, null, null, null, "${DatabaseHelper.COLUMN_DATE_CREATED} DESC"
         )
 
-        cursor?.use { c ->
+        cursor.use { c ->
             while (c.moveToNext()) {
                 assignments.add(cursorToAssignment(c))
             }
@@ -159,16 +150,6 @@ class MusicRepository(context: Context) {
             DatabaseHelper.TABLE_STREET_ASSIGNMENTS,
             "${DatabaseHelper.COLUMN_ASSIGNMENT_ID} = ?",
             arrayOf(assignmentId.toString())
-        ) > 0
-    }
-
-    // ⚠️ NUEVA FUNCIÓN: Eliminar asignación por nombre de calle
-    fun deleteAssignmentByStreetName(streetName: String): Boolean {
-        val db = getWritableDatabase()
-        return db.delete(
-            DatabaseHelper.TABLE_STREET_ASSIGNMENTS,
-            "${DatabaseHelper.COLUMN_STREET_NAME} = ?",
-            arrayOf(streetName)
         ) > 0
     }
 
@@ -196,12 +177,12 @@ class MusicRepository(context: Context) {
     fun getAllMusicDirectories(): List<MusicDirectory> {
         val directories = mutableListOf<MusicDirectory>()
         val db = getReadableDatabase()
-        val cursor: Cursor? = db.query(
+        val cursor: Cursor = db.query(
             DatabaseHelper.TABLE_MUSIC_DIRECTORIES,
             null, null, null, null, null, "${DatabaseHelper.COLUMN_DATE_ADDED} DESC"
         )
 
-        cursor?.use { c ->
+        cursor.use { c ->
             while (c.moveToNext()) {
                 directories.add(cursorToDirectory(c))
             }

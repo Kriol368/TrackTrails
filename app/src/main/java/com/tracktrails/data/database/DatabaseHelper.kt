@@ -9,7 +9,7 @@ class DatabaseHelper(context: Context) :
 
     companion object {
         const val DATABASE_NAME = "tracktrails.db"
-        const val DATABASE_VERSION = 1  // ⚠️ Volvemos a la versión 1
+        const val DATABASE_VERSION = 1
 
         const val TABLE_SONGS = "songs"
         const val COLUMN_SONG_ID = "id"
