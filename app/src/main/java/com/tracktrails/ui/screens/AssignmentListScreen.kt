@@ -1,22 +1,50 @@
 package com.tracktrails.ui.screens
 
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AddCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.tracktrails.R
 import com.tracktrails.data.repository.MusicRepository
-import com.tracktrails.domain.models.StreetAssignment
 import com.tracktrails.domain.models.Song
+import com.tracktrails.domain.models.StreetAssignment
 import kotlinx.coroutines.launch
 
 @Composable
@@ -50,15 +78,17 @@ fun AssignmentListScreen(
                 text = "Your Street Assignments",
                 style = MaterialTheme.typography.headlineSmall
             )
-
+            Spacer(modifier = Modifier.width(8.dp))
             Row {
                 IconButton(onClick = onNavigateToDirectorySelection) {
-                    Icon(Icons.Default.Email, contentDescription = "Manage Directories")
+                    Icon(
+                        painter = painterResource(id = R.drawable.folder),
+                        contentDescription = "Manage Directories",
+                        modifier = Modifier.size(20.dp)
+                    )
                 }
-                Spacer(modifier = Modifier.width(8.dp))
-                Button(onClick = onNavigateToMap) {
+                IconButton(onClick = onNavigateToMap) {
                     Icon(Icons.Default.Add, contentDescription = "Add Assignment")
-                    Spacer(modifier = Modifier.width(8.dp))
                 }
             }
         }
@@ -77,7 +107,7 @@ fun AssignmentListScreen(
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(
-                        Icons.Default.Notifications,
+                        Icons.Default.LocationOn,
                         contentDescription = "No assignments",
                         modifier = Modifier.size(64.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -89,7 +119,7 @@ fun AssignmentListScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        text = "Tap 'Add New' to assign songs to streets",
+                        text = "Tap '+' to assign songs to streets",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.outline
                     )
@@ -161,7 +191,11 @@ fun AssignmentItem(
                     )
                 }
                 Text(
-                    text = "Lat: ${"%.4f".format(assignment.latitude)}, Lon: ${"%.4f".format(assignment.longitude)}",
+                    text = "Lat: ${"%.4f".format(assignment.latitude)}, Lon: ${
+                        "%.4f".format(
+                            assignment.longitude
+                        )
+                    }",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.outline
                 )
