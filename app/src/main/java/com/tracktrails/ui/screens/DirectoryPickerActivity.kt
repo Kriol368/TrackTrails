@@ -40,6 +40,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.tracktrails.R
 import com.tracktrails.ui.theme.TrackTrailsTheme
@@ -97,11 +98,11 @@ fun DirectoryPickerScreen(
         topBar = {
             CenterAlignedTopAppBar(
                 title = {
-                    Text("Agregar Música")
+                    Text("Add Music")
                 },
                 navigationIcon = {
                     IconButton(onClick = onCancel) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Atrás")
+                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
                     }
                 }
             )
@@ -114,34 +115,40 @@ fun DirectoryPickerScreen(
                 .padding(horizontal = 24.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            // Contenido principal
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.Top),
+                verticalArrangement = Arrangement.spacedBy(32.dp, Alignment.Top),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // Solo título sin icono
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "Selecciona tu Música",
+                        text = "Select Your Music",
                         style = MaterialTheme.typography.headlineSmall,
                         textAlign = TextAlign.Center
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Elige la carpeta con tu música personal",
+                        text = "Choose the folder that you wish to add",
                         style = MaterialTheme.typography.bodyMedium,
                         textAlign = TextAlign.Center,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 
-                // Disclaimer Legal ROJO
+                Image(
+                    painter = painterResource(id = R.drawable.cat),
+                    contentDescription = "Cat",
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(240.dp),
+                    contentScale = ContentScale.Fit
+                )
+
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(
@@ -154,42 +161,35 @@ fun DirectoryPickerScreen(
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Warning,
-                                contentDescription = "Advertencia legal",
+                                contentDescription = "Legal warning",
                                 modifier = Modifier.size(24.dp),
                                 tint = MaterialTheme.colorScheme.onErrorContainer
                             )
 
                             Spacer(modifier = Modifier.width(12.dp))
                             Text(
-                                text = "Declaración Legal Importante",
+                                text = "Important Legal Notice",
                                 style = MaterialTheme.typography.titleSmall,
-                                color = MaterialTheme.colorScheme.onErrorContainer
+                                color = MaterialTheme.colorScheme.onErrorContainer,
                             )
                         }
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(
-                            text = "TrackTrails está diseñado para usar únicamente con música que poseas legalmente. " +
-                                    "Asegúrate de tener los derechos necesarios para todas las canciones que agregues. " +
-                                    "El uso de contenido con derechos de autor sin permiso puede violar leyes locales e internacionales.",
+                            text = "TrackTrails is designed to be used only with music that you legally own. " +
+                                    "Make sure you have the necessary rights for all songs you add. " +
+                                    "Using copyrighted content without permission may violate local and international laws.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onErrorContainer,
-                            lineHeight = MaterialTheme.typography.bodyMedium.lineHeight
+                            lineHeight = MaterialTheme.typography.bodyMedium.lineHeight,
+                            textAlign = TextAlign.Center
                         )
                     }
                 }
-
-                Image(
-                    painter = painterResource(id = R.drawable.cat),
-                    contentDescription = "Gatooooo",
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(180.dp),
-                    contentScale = ContentScale.Fit
-                )
             }
 
             Column(
@@ -212,16 +212,16 @@ fun DirectoryPickerScreen(
                         containerColor = MaterialTheme.colorScheme.primary
                     )
                 ) {
-                    Icon(Icons.Default.Add, contentDescription = "Seleccionar carpeta")
+                    Icon(Icons.Default.Add, contentDescription = "Select folder")
                     Spacer(modifier = Modifier.width(12.dp))
                     Text(
-                        "Seleccionar Carpeta",
+                        "Select Folder",
                         style = MaterialTheme.typography.titleSmall
                     )
                 }
 
                 Text(
-                    text = "Soporta: MP3 • FLAC • WAV • M4A • AAC • OGG",
+                    text = "Supports: MP3 • FLAC • WAV • M4A • AAC • OGG",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.outline,
                     textAlign = TextAlign.Center
@@ -229,5 +229,20 @@ fun DirectoryPickerScreen(
                 Spacer(modifier = Modifier.height(8.dp))
             }
         }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun DirectoryPickerScreenPreview() {
+    TrackTrailsTheme {
+        DirectoryPickerScreen(
+            onDirectorySelected = { uri ->
+                println("Directory selected: $uri")
+            },
+            onCancel = {
+                println("Cancelled")
+            }
+        )
     }
 }
