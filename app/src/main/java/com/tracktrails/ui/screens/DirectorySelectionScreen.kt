@@ -63,10 +63,10 @@ fun DirectorySelectionScreen(
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text("Carpetas de Música") },
+                title = { Text("Music Folders") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Atrás")
+                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
                     }
                 },
                 actions = {
@@ -74,7 +74,7 @@ fun DirectorySelectionScreen(
                         val intent = Intent(context, DirectoryPickerActivity::class.java)
                         directoryPickerLauncher.launch(intent)
                     }) {
-                        Icon(Icons.Default.Add, contentDescription = "Agregar Carpeta")
+                        Icon(Icons.Default.Add, contentDescription = "Add Folder")
                     }
                 }
             )
@@ -115,25 +115,25 @@ private fun EmptyDirectoriesView(onAddDirectory: () -> Unit) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(
                 Icons.Default.Add,
-                contentDescription = "Sin carpetas",
+                contentDescription = "No folders",
                 modifier = Modifier.size(64.dp),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(modifier = Modifier.height(16.dp))
             Text(
-                text = "No hay carpetas de música",
+                text = "No music folders",
                 style = MaterialTheme.typography.bodyLarge
             )
             Text(
-                text = "Agrega carpetas con tu música",
+                text = "Add folders with your music",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(modifier = Modifier.height(16.dp))
             Button(onClick = onAddDirectory) {
-                Icon(Icons.Default.Add, contentDescription = "Seleccionar")
+                Icon(Icons.Default.Add, contentDescription = "Select")
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Seleccionar Carpeta")
+                Text("Select Folder")
             }
         }
     }
@@ -192,7 +192,7 @@ fun DirectoryItem(
             IconButton(onClick = onDelete) {
                 Icon(
                     Icons.Default.Delete,
-                    contentDescription = "Eliminar carpeta",
+                    contentDescription = "Delete folder",
                     tint = MaterialTheme.colorScheme.error
                 )
             }
@@ -204,17 +204,17 @@ private fun getDirectoryNameFromUri(uri: Uri): String {
     return try {
         val lastSegment = uri.lastPathSegment
         when {
-            lastSegment?.contains("Music", ignoreCase = true) == true -> "Música"
-            lastSegment?.contains("Download", ignoreCase = true) == true -> "Descargas"
-            lastSegment?.contains("DCIM", ignoreCase = true) == true -> "Fotos"
-            lastSegment?.contains("Documents", ignoreCase = true) == true -> "Documentos"
-            lastSegment?.contains("audio", ignoreCase = true) == true -> "Audios"
+            lastSegment?.contains("Music", ignoreCase = true) == true -> "Music"
+            lastSegment?.contains("Download", ignoreCase = true) == true -> "Downloads"
+            lastSegment?.contains("DCIM", ignoreCase = true) == true -> "Photos"
+            lastSegment?.contains("Documents", ignoreCase = true) == true -> "Documents"
+            lastSegment?.contains("audio", ignoreCase = true) == true -> "Audio"
             lastSegment?.contains("Celeste", ignoreCase = true) == true -> "Celeste OST"
-            lastSegment?.contains("VideoGames", ignoreCase = true) == true -> "Videojuegos"
-            lastSegment?.contains("FLAC", ignoreCase = true) == true -> "Música FLAC"
-            else -> lastSegment ?: "Carpeta de Música"
+            lastSegment?.contains("VideoGames", ignoreCase = true) == true -> "Video Games"
+            lastSegment?.contains("FLAC", ignoreCase = true) == true -> "FLAC Music"
+            else -> lastSegment ?: "Music Folder"
         }
-    } catch (e: Exception) {
-        "Carpeta de Música"
+    } catch (_: Exception) {
+        "Music Folder"
     }
 }
