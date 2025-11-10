@@ -40,7 +40,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.tracktrails.R
 import com.tracktrails.ui.theme.TrackTrailsTheme
@@ -229,20 +228,5 @@ fun DirectoryPickerScreen(
                 Spacer(modifier = Modifier.height(8.dp))
             }
         }
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-fun DirectoryPickerScreenPreview() {
-    TrackTrailsTheme {
-        DirectoryPickerScreen(
-            onDirectorySelected = { uri ->
-                println("Directory selected: $uri")
-            },
-            onCancel = {
-                println("Cancelled")
-            }
-        )
     }
 }
