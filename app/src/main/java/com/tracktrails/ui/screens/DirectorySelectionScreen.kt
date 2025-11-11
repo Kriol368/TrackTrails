@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -22,6 +23,7 @@ import kotlinx.coroutines.launch
 import androidx.core.net.toUri
 import java.net.URLDecoder
 import java.nio.charset.StandardCharsets
+import com.tracktrails.utils.MusicScanner
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -34,6 +36,9 @@ fun DirectorySelectionScreen(
     val coroutineScope = rememberCoroutineScope()
 
     var directories by remember { mutableStateOf<List<MusicDirectory>>(emptyList()) }
+    var isLoading by remember { mutableStateOf(false) }
+    var scanProgress by remember { mutableStateOf("") }
+    var currentOperation by remember { mutableStateOf<OperationType>(OperationType.NONE) }
 
     val directoryPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
@@ -42,16 +47,37 @@ fun DirectorySelectionScreen(
             result.data?.let { intent ->
                 val uriString = intent.getStringExtra("directory_uri")
                 if (uriString != null) {
-                    val uri = uriString.toUri()
                     coroutineScope.launch {
-                        val directoryName = getDirectoryNameFromUri(uri)
-                        val directory = MusicDirectory(
-                            path = uriString,
-                            name = directoryName
-                        )
-                        repository.insertMusicDirectory(directory)
-                        directories = repository.getAllMusicDirectories()
-                        onDirectoriesUpdated()
+                        isLoading = true
+                        currentOperation = OperationType.ADDING
+                        scanProgress = "Adding folder..."
+
+                        try {
+                            val directoryName = getDirectoryNameFromUri(uriString.toUri())
+                            val directory = MusicDirectory(
+                                path = uriString,
+                                name = directoryName
+                            )
+                            repository.insertMusicDirectory(directory)
+                            directories = repository.getAllMusicDirectories()
+
+                            scanProgress = "Scanning for music files..."
+                            val scanner = MusicScanner(context)
+                            val newSongs = scanner.scanDirectoriesForMusic(listOf(directory))
+
+                            scanProgress = "Saving ${newSongs.size} songs..."
+                            newSongs.forEach { song ->
+                                repository.insertSong(song)
+                            }
+
+                            onDirectoriesUpdated()
+                        } catch (e: Exception) {
+                            // Handle error
+                        } finally {
+                            isLoading = false
+                            currentOperation = OperationType.NONE
+                            scanProgress = ""
+                        }
                     }
                 }
             }
@@ -65,44 +91,132 @@ fun DirectorySelectionScreen(
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text("Music Folders") },
+                title = {
+                    if (isLoading) {
+                        Text(
+                            text = when (currentOperation) {
+                                OperationType.ADDING -> "Adding Folder..."
+                                OperationType.DELETING -> "Removing Folder..."
+                                else -> "Music Folders"
+                            }
+                        )
+                    } else {
+                        Text("Music Folders")
+                    }
+                },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                    if (isLoading) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(24.dp),
+                            color = MaterialTheme.colorScheme.onPrimary
+                        )
+                    } else {
+                        IconButton(onClick = onBack) {
+                            Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                        }
                     }
                 },
                 actions = {
-                    IconButton(onClick = {
-                        val intent = Intent(context, DirectoryPickerActivity::class.java)
-                        directoryPickerLauncher.launch(intent)
-                    }) {
-                        Icon(Icons.Default.Add, contentDescription = "Add Folder")
+                    if (isLoading) {
+                        Text(
+                            text = scanProgress,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.padding(end = 16.dp)
+                        )
+                    } else {
+                        IconButton(
+                            onClick = {
+                                val intent = Intent(context, DirectoryPickerActivity::class.java)
+                                directoryPickerLauncher.launch(intent)
+                            }
+                        ) {
+                            Icon(Icons.Default.Add, contentDescription = "Add Folder")
+                        }
                     }
                 }
             )
         }
     ) { padding ->
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            if (directories.isEmpty()) {
-                EmptyDirectoriesView {
-                    val intent = Intent(context, DirectoryPickerActivity::class.java)
-                    directoryPickerLauncher.launch(intent)
-                }
-            } else {
-                DirectoriesList(
-                    directories = directories,
-                    onDelete = { directory ->
-                        coroutineScope.launch {
-                            repository.deleteMusicDirectory(directory.id)
-                            directories = repository.getAllMusicDirectories()
-                            onDirectoriesUpdated()
-                        }
+            if (isLoading) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(MaterialTheme.colorScheme.background.copy(alpha = 0.8f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(48.dp)
+                        )
+                        Text(
+                            text = scanProgress,
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+                        Text(
+                            text = "Please wait...",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
-                )
+                }
+            }
+
+            Column(
+                modifier = Modifier.fillMaxSize()
+            ) {
+                if (directories.isEmpty() && !isLoading) {
+                    EmptyDirectoriesView {
+                        val intent = Intent(context, DirectoryPickerActivity::class.java)
+                        directoryPickerLauncher.launch(intent)
+                    }
+                } else if (!isLoading) {
+                    DirectoriesList(
+                        directories = directories,
+                        onDelete = { directory ->
+                            coroutineScope.launch {
+                                isLoading = true
+                                currentOperation = OperationType.DELETING
+                                scanProgress = "Removing folder and songs..."
+
+                                try {
+                                    val allSongs = repository.getAllSongs()
+                                    val songsToRemove = allSongs.filter { song ->
+                                        song.filePath.contains(getDirectoryIdentifier(directory.path))
+                                    }
+
+                                    scanProgress = "Removing ${songsToRemove.size} songs..."
+                                    songsToRemove.forEach { song ->
+                                        repository.getAllAssignments()
+                                            .filter { it.songId == song.id }
+                                            .forEach { assignment ->
+                                                repository.deleteAssignment(assignment.id)
+                                            }
+                                    }
+
+                                    scanProgress = "Removing folder..."
+                                    repository.deleteMusicDirectory(directory.id)
+                                    directories = repository.getAllMusicDirectories()
+                                    onDirectoriesUpdated()
+                                } catch (e: Exception) {
+                                    // Handle error
+                                } finally {
+                                    isLoading = false
+                                    currentOperation = OperationType.NONE
+                                    scanProgress = ""
+                                }
+                            }
+                        }
+                    )
+                }
             }
         }
     }
@@ -191,7 +305,10 @@ fun DirectoryItem(
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            IconButton(onClick = onDelete) {
+            IconButton(
+                onClick = onDelete,
+                enabled = true
+            ) {
                 Icon(
                     Icons.Default.Delete,
                     contentDescription = "Delete folder",
@@ -209,7 +326,7 @@ private fun getFriendlyPath(fullPath: String): String {
                 val path = fullPath.removePrefix("content://com.android.externalstorage.documents/tree/")
                 val decodedPath = URLDecoder.decode(path, StandardCharsets.UTF_8.name())
                 val folderName = decodedPath.substringAfterLast("/").substringAfter(":")
-                folderName.ifEmpty { "Internal Storage" }
+                if (folderName.isEmpty()) "Internal Storage" else folderName
             }
 
             fullPath.startsWith("content://") -> {
@@ -234,7 +351,7 @@ private fun getFriendlyPath(fullPath: String): String {
                 decodedPath.substringAfterLast("/")
             }
         }
-    } catch (_: Exception) {
+    } catch (e: Exception) {
         "Music Folder"
     }
 }
@@ -264,4 +381,22 @@ private fun getDirectoryNameFromUri(uri: Uri): String {
     } catch (_: Exception) {
         "Music Folder"
     }
+}
+
+private fun getDirectoryIdentifier(directoryPath: String): String {
+    return try {
+        when {
+            directoryPath.startsWith("content://com.android.externalstorage.documents/tree/") -> {
+                val path = directoryPath.removePrefix("content://com.android.externalstorage.documents/tree/")
+                URLDecoder.decode(path, StandardCharsets.UTF_8.name())
+            }
+            else -> directoryPath
+        }
+    } catch (e: Exception) {
+        directoryPath
+    }
+}
+
+private enum class OperationType {
+    NONE, ADDING, DELETING
 }
