@@ -14,6 +14,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -38,7 +39,6 @@ fun DirectorySelectionScreen(
     var directories by remember { mutableStateOf<List<MusicDirectory>>(emptyList()) }
     var isLoading by remember { mutableStateOf(false) }
     var scanProgress by remember { mutableStateOf("") }
-    var currentOperation by remember { mutableStateOf<OperationType>(OperationType.NONE) }
 
     val directoryPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
@@ -49,7 +49,6 @@ fun DirectorySelectionScreen(
                 if (uriString != null) {
                     coroutineScope.launch {
                         isLoading = true
-                        currentOperation = OperationType.ADDING
                         scanProgress = "Adding folder..."
 
                         try {
@@ -75,7 +74,6 @@ fun DirectorySelectionScreen(
                             // Handle error
                         } finally {
                             isLoading = false
-                            currentOperation = OperationType.NONE
                             scanProgress = ""
                         }
                     }
@@ -93,13 +91,7 @@ fun DirectorySelectionScreen(
             CenterAlignedTopAppBar(
                 title = {
                     if (isLoading) {
-                        Text(
-                            text = when (currentOperation) {
-                                OperationType.ADDING -> "Adding Folder..."
-                                OperationType.DELETING -> "Removing Folder..."
-                                else -> "Music Folders"
-                            }
-                        )
+                        Text("Processing...")
                     } else {
                         Text("Music Folders")
                     }
@@ -111,7 +103,10 @@ fun DirectorySelectionScreen(
                             color = MaterialTheme.colorScheme.onPrimary
                         )
                     } else {
-                        IconButton(onClick = onBack) {
+                        IconButton(
+                            onClick = onBack,
+                            enabled = !isLoading
+                        ) {
                             Icon(Icons.Default.ArrowBack, contentDescription = "Back")
                         }
                     }
@@ -129,7 +124,8 @@ fun DirectorySelectionScreen(
                             onClick = {
                                 val intent = Intent(context, DirectoryPickerActivity::class.java)
                                 directoryPickerLauncher.launch(intent)
-                            }
+                            },
+                            enabled = !isLoading
                         ) {
                             Icon(Icons.Default.Add, contentDescription = "Add Folder")
                         }
@@ -171,46 +167,59 @@ fun DirectorySelectionScreen(
             }
 
             Column(
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier
+                    .fillMaxSize()
+                    .alpha(if (isLoading) 0.3f else 1f)
             ) {
-                if (directories.isEmpty() && !isLoading) {
+                if (directories.isEmpty()) {
                     EmptyDirectoriesView {
                         val intent = Intent(context, DirectoryPickerActivity::class.java)
                         directoryPickerLauncher.launch(intent)
                     }
-                } else if (!isLoading) {
+                } else {
                     DirectoriesList(
                         directories = directories,
                         onDelete = { directory ->
                             coroutineScope.launch {
                                 isLoading = true
-                                currentOperation = OperationType.DELETING
-                                scanProgress = "Removing folder and songs..."
+                                scanProgress = "Removing folder..."
 
                                 try {
-                                    val allSongs = repository.getAllSongs()
-                                    val songsToRemove = allSongs.filter { song ->
-                                        song.filePath.contains(getDirectoryIdentifier(directory.path))
-                                    }
-
-                                    scanProgress = "Removing ${songsToRemove.size} songs..."
-                                    songsToRemove.forEach { song ->
-                                        repository.getAllAssignments()
-                                            .filter { it.songId == song.id }
-                                            .forEach { assignment ->
-                                                repository.deleteAssignment(assignment.id)
-                                            }
-                                    }
-
-                                    scanProgress = "Removing folder..."
+                                    // 1. Eliminar la carpeta
                                     repository.deleteMusicDirectory(directory.id)
-                                    directories = repository.getAllMusicDirectories()
+
+                                    // 2. Obtener las carpetas restantes
+                                    val remainingDirectories = repository.getAllMusicDirectories()
+
+                                    // 3. Limpiar TODAS las canciones existentes
+                                    scanProgress = "Cleaning songs database..."
+                                    repository.clearAllSongs()
+
+                                    // 4. Limpiar TODAS las asignaciones (porque las canciones ya no existen)
+                                    val allAssignments = repository.getAllAssignments()
+                                    allAssignments.forEach { assignment ->
+                                        repository.deleteAssignment(assignment.id)
+                                    }
+
+                                    // 5. Rescanear SOLO las carpetas restantes
+                                    if (remainingDirectories.isNotEmpty()) {
+                                        scanProgress = "Scanning remaining folders..."
+                                        val scanner = MusicScanner(context)
+                                        val newSongs = scanner.scanDirectoriesForMusic(remainingDirectories)
+
+                                        scanProgress = "Saving ${newSongs.size} songs..."
+                                        newSongs.forEach { song ->
+                                            repository.insertSong(song)
+                                        }
+                                    }
+
+                                    directories = remainingDirectories
                                     onDirectoriesUpdated()
+
                                 } catch (e: Exception) {
                                     // Handle error
                                 } finally {
                                     isLoading = false
-                                    currentOperation = OperationType.NONE
                                     scanProgress = ""
                                 }
                             }
@@ -381,22 +390,4 @@ private fun getDirectoryNameFromUri(uri: Uri): String {
     } catch (_: Exception) {
         "Music Folder"
     }
-}
-
-private fun getDirectoryIdentifier(directoryPath: String): String {
-    return try {
-        when {
-            directoryPath.startsWith("content://com.android.externalstorage.documents/tree/") -> {
-                val path = directoryPath.removePrefix("content://com.android.externalstorage.documents/tree/")
-                URLDecoder.decode(path, StandardCharsets.UTF_8.name())
-            }
-            else -> directoryPath
-        }
-    } catch (e: Exception) {
-        directoryPath
-    }
-}
-
-private enum class OperationType {
-    NONE, ADDING, DELETING
 }

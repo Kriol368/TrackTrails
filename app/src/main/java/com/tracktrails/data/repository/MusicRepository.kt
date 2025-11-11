@@ -207,4 +207,9 @@ class MusicRepository(context: Context) {
             dateAdded = cursor.getLong(cursor.getColumnIndexOrThrow(DatabaseHelper.COLUMN_DATE_ADDED))
         )
     }
+
+    fun clearAllSongs() {
+        val db = getWritableDatabase()
+        db.delete(DatabaseHelper.TABLE_SONGS, null, null)
+    }
 }
