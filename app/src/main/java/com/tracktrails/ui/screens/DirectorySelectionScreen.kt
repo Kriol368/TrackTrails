@@ -20,6 +20,8 @@ import com.tracktrails.data.repository.MusicRepository
 import com.tracktrails.domain.models.MusicDirectory
 import kotlinx.coroutines.launch
 import androidx.core.net.toUri
+import java.net.URLDecoder
+import java.nio.charset.StandardCharsets
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -182,7 +184,7 @@ fun DirectoryItem(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = directory.path,
+                    text = getFriendlyPath(directory.path),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
@@ -200,19 +202,64 @@ fun DirectoryItem(
     }
 }
 
+private fun getFriendlyPath(fullPath: String): String {
+    return try {
+        when {
+            fullPath.startsWith("content://com.android.externalstorage.documents/tree/") -> {
+                val path = fullPath.removePrefix("content://com.android.externalstorage.documents/tree/")
+                val decodedPath = URLDecoder.decode(path, StandardCharsets.UTF_8.name())
+                val folderName = decodedPath.substringAfterLast("/").substringAfter(":")
+                folderName.ifEmpty { "Internal Storage" }
+            }
+
+            fullPath.startsWith("content://") -> {
+                val uri = fullPath.toUri()
+                val lastSegment = uri.lastPathSegment
+                if (lastSegment != null && (lastSegment.contains("%") || lastSegment.contains(":"))) {
+                    URLDecoder.decode(lastSegment, StandardCharsets.UTF_8.name())
+                        .substringAfter(":")
+                        .substringAfterLast("/")
+                } else {
+                    lastSegment ?: "Storage"
+                }
+            }
+
+            fullPath.startsWith("/storage/") -> {
+                val decodedPath = URLDecoder.decode(fullPath, StandardCharsets.UTF_8.name())
+                decodedPath.substringAfterLast("/")
+            }
+
+            else -> {
+                val decodedPath = URLDecoder.decode(fullPath, StandardCharsets.UTF_8.name())
+                decodedPath.substringAfterLast("/")
+            }
+        }
+    } catch (_: Exception) {
+        "Music Folder"
+    }
+}
+
 private fun getDirectoryNameFromUri(uri: Uri): String {
     return try {
         val lastSegment = uri.lastPathSegment
+        val decodedSegment = if (lastSegment?.contains("%") == true) {
+            URLDecoder.decode(lastSegment, StandardCharsets.UTF_8.name())
+        } else {
+            lastSegment
+        }
+
         when {
-            lastSegment?.contains("Music", ignoreCase = true) == true -> "Music"
-            lastSegment?.contains("Download", ignoreCase = true) == true -> "Downloads"
-            lastSegment?.contains("DCIM", ignoreCase = true) == true -> "Photos"
-            lastSegment?.contains("Documents", ignoreCase = true) == true -> "Documents"
-            lastSegment?.contains("audio", ignoreCase = true) == true -> "Audio"
-            lastSegment?.contains("Celeste", ignoreCase = true) == true -> "Celeste OST"
-            lastSegment?.contains("VideoGames", ignoreCase = true) == true -> "Video Games"
-            lastSegment?.contains("FLAC", ignoreCase = true) == true -> "FLAC Music"
-            else -> lastSegment ?: "Music Folder"
+            decodedSegment?.contains("Music", ignoreCase = true) == true -> "Music"
+            decodedSegment?.contains("Download", ignoreCase = true) == true -> "Downloads"
+            decodedSegment?.contains("DCIM", ignoreCase = true) == true -> "Photos"
+            decodedSegment?.contains("Documents", ignoreCase = true) == true -> "Documents"
+            decodedSegment?.contains("audio", ignoreCase = true) == true -> "Audio"
+            decodedSegment?.contains("Celeste", ignoreCase = true) == true -> "Celeste OST"
+            decodedSegment?.contains("VideoGames", ignoreCase = true) == true -> "Video Games"
+            decodedSegment?.contains("FLAC", ignoreCase = true) == true -> "FLAC Music"
+            else -> {
+                decodedSegment?.substringAfter(":")?.substringAfterLast("/") ?: "Music Folder"
+            }
         }
     } catch (_: Exception) {
         "Music Folder"
