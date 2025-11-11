@@ -70,8 +70,7 @@ fun DirectorySelectionScreen(
                             }
 
                             onDirectoriesUpdated()
-                        } catch (e: Exception) {
-                            // Handle error
+                        } catch (_: Exception) {
                         } finally {
                             isLoading = false
                             scanProgress = ""
@@ -105,7 +104,7 @@ fun DirectorySelectionScreen(
                     } else {
                         IconButton(
                             onClick = onBack,
-                            enabled = !isLoading
+                            enabled = true
                         ) {
                             Icon(Icons.Default.ArrowBack, contentDescription = "Back")
                         }
@@ -125,7 +124,7 @@ fun DirectorySelectionScreen(
                                 val intent = Intent(context, DirectoryPickerActivity::class.java)
                                 directoryPickerLauncher.launch(intent)
                             },
-                            enabled = !isLoading
+                            enabled = true
                         ) {
                             Icon(Icons.Default.Add, contentDescription = "Add Folder")
                         }
@@ -185,23 +184,18 @@ fun DirectorySelectionScreen(
                                 scanProgress = "Removing folder..."
 
                                 try {
-                                    // 1. Eliminar la carpeta
                                     repository.deleteMusicDirectory(directory.id)
 
-                                    // 2. Obtener las carpetas restantes
                                     val remainingDirectories = repository.getAllMusicDirectories()
 
-                                    // 3. Limpiar TODAS las canciones existentes
                                     scanProgress = "Cleaning songs database..."
                                     repository.clearAllSongs()
 
-                                    // 4. Limpiar TODAS las asignaciones (porque las canciones ya no existen)
                                     val allAssignments = repository.getAllAssignments()
                                     allAssignments.forEach { assignment ->
                                         repository.deleteAssignment(assignment.id)
                                     }
 
-                                    // 5. Rescanear SOLO las carpetas restantes
                                     if (remainingDirectories.isNotEmpty()) {
                                         scanProgress = "Scanning remaining folders..."
                                         val scanner = MusicScanner(context)
@@ -216,8 +210,7 @@ fun DirectorySelectionScreen(
                                     directories = remainingDirectories
                                     onDirectoriesUpdated()
 
-                                } catch (e: Exception) {
-                                    // Handle error
+                                } catch (_: Exception) {
                                 } finally {
                                     isLoading = false
                                     scanProgress = ""
@@ -335,7 +328,7 @@ private fun getFriendlyPath(fullPath: String): String {
                 val path = fullPath.removePrefix("content://com.android.externalstorage.documents/tree/")
                 val decodedPath = URLDecoder.decode(path, StandardCharsets.UTF_8.name())
                 val folderName = decodedPath.substringAfterLast("/").substringAfter(":")
-                if (folderName.isEmpty()) "Internal Storage" else folderName
+                folderName.ifEmpty { "Internal Storage" }
             }
 
             fullPath.startsWith("content://") -> {
@@ -360,7 +353,7 @@ private fun getFriendlyPath(fullPath: String): String {
                 decodedPath.substringAfterLast("/")
             }
         }
-    } catch (e: Exception) {
+    } catch (_: Exception) {
         "Music Folder"
     }
 }

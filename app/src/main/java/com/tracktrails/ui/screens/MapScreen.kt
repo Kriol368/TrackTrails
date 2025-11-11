@@ -16,7 +16,6 @@ import com.tracktrails.domain.models.Song
 import com.tracktrails.domain.models.StreetAssignment
 import com.tracktrails.ui.components.OSMMapView
 import com.tracktrails.utils.GeocodingHelper
-import com.tracktrails.utils.MusicScanner
 import kotlinx.coroutines.launch
 import com.tracktrails.ui.components.SongPickerDialog
 import org.osmdroid.util.GeoPoint
@@ -134,7 +133,7 @@ fun MapScreen(
                             repository.insertOrUpdateStreetAssignment(assignment)
                             onAssignmentCreated()
 
-                        } catch (e: Exception) {
+                        } catch (_: Exception) {
                             errorMessage = "Error creating assignment"
                         } finally {
                             showSongPicker = false
