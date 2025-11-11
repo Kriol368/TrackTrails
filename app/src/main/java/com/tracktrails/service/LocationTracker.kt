@@ -11,7 +11,7 @@ import com.google.android.gms.location.Priority
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
-class LocationTracker(private val context: Context) {
+class LocationTracker(context: Context) {
     private val fusedLocationClient = LocationServices.getFusedLocationProviderClient(context)
 
     private val _currentLocation = MutableStateFlow<Location?>(null)

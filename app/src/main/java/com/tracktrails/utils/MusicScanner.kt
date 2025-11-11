@@ -24,7 +24,7 @@ class MusicScanner(private val context: Context) {
             return@withContext musicList
         }
 
-        directories.forEachIndexed { index, directory ->
+        directories.forEachIndexed { _, directory ->
             try {
                 val directoryUri = directory.path.toUri()
                 val songsInDir = scanDirectoryWithSAF(directoryUri)
@@ -100,7 +100,7 @@ class MusicScanner(private val context: Context) {
                 duration = metadata.duration ?: 0L,
                 album = metadata.album ?: "Unknown Album"
             )
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             Song(
                 id = 0,
                 filePath = "content://$documentId",
@@ -127,7 +127,7 @@ class MusicScanner(private val context: Context) {
                     duration = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()
                 )
             } ?: AudioMetadata()
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             AudioMetadata()
         } finally {
             retriever.release()

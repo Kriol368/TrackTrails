@@ -52,7 +52,7 @@ class AudioPlaybackManager(private val context: Context) {
                         currentSong = null
                         abandonAudioFocus()
                     }
-                    setOnErrorListener { mp, what, extra ->
+                    setOnErrorListener { _, what, extra ->
                         val errorMsg = "Playback error: $what, $extra"
                         Log.e("AudioPlayback", errorMsg)
                         onPlaybackError?.invoke(errorMsg)
