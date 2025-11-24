@@ -1,11 +1,9 @@
 package com.tracktrails.ui.screens
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -25,6 +23,7 @@ import androidx.compose.runtime.DisposableEffect
 @Composable
 fun MapScreen(
     repository: MusicRepository,
+    onBack: () -> Unit,
     onAssignmentCreated: () -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -95,6 +94,17 @@ fun MapScreen(
             }
         )
 
+        FloatingActionButton(
+            onClick = onBack,
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(16.dp),
+            containerColor = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.primary
+        ) {
+            Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+        }
+
         if (isLoading) {
             CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
         }
@@ -104,11 +114,12 @@ fun MapScreen(
                 text = message,
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .padding(16.dp),
+                    .padding(top = 72.dp, start = 16.dp, end = 16.dp),
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodyMedium
             )
         }
+
     }
 
     if (showSongPicker && detectedStreetName != null) {

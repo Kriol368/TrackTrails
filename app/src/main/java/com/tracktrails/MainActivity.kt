@@ -175,6 +175,9 @@ fun MainAppContent(
                 Screen.Map -> {
                     MapScreen(
                         repository = repository,
+                        onBack = {
+                            currentScreen = Screen.AssignmentList
+                        },
                         onAssignmentCreated = {
                             currentScreen = Screen.AssignmentList
                         }
