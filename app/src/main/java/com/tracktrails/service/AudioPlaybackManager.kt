@@ -5,11 +5,11 @@ import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaPlayer
-import android.os.Build
+import android.net.Uri
 import android.util.Log
-import androidx.core.net.toUri
 import com.tracktrails.domain.models.Song
 import java.io.IOException
+import androidx.core.net.toUri
 
 class AudioPlaybackManager(private val context: Context) {
     private var mediaPlayer: MediaPlayer? = null
@@ -18,7 +18,6 @@ class AudioPlaybackManager(private val context: Context) {
 
     var onPlaybackComplete: (() -> Unit)? = null
     var onPlaybackError: ((String) -> Unit)? = null
-
 
     fun playSong(song: Song) {
         try {
@@ -33,19 +32,19 @@ class AudioPlaybackManager(private val context: Context) {
                             .build()
                     )
 
-                    if (song.filePath.startsWith("content://")) {
-                        val uri = song.filePath.toUri()
-                        Log.d("AudioPlayback", "🎵 Reproduciendo desde URI: $uri")
-                        setDataSource(context, uri)
+                    val uri = if (song.filePath.startsWith("content://")) {
+                        song.filePath.toUri()
                     } else {
-                        Log.d("AudioPlayback", "🎵 Reproduciendo desde archivo: ${song.filePath}")
-                        setDataSource(context, song.filePath.toUri())
+                        song.filePath.toUri()
                     }
+
+                    Log.d("AudioPlayback", "Reproduciendo: ${song.title} desde: $uri")
+                    setDataSource(context, uri)
 
                     setOnPreparedListener { mp ->
                         mp.start()
                         currentSong = song
-                        Log.d("AudioPlayback", "▶️ Now playing: ${song.title}")
+                        Log.d("AudioPlayback", "▶ Now playing: ${song.title}")
                     }
                     setOnCompletionListener {
                         onPlaybackComplete?.invoke()
@@ -72,38 +71,25 @@ class AudioPlaybackManager(private val context: Context) {
             abandonAudioFocus()
         }
     }
-    private fun requestAudioFocus(): Boolean {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val focusRequest = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
-                .setAudioAttributes(
-                    AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_MEDIA)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                        .build()
-                )
-                .setAcceptsDelayedFocusGain(true)
-                .setOnAudioFocusChangeListener { }
-                .build()
 
-            audioManager.requestAudioFocus(focusRequest) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
-        } else {
-            @Suppress("DEPRECATION")
-            audioManager.requestAudioFocus(
-                null,
-                AudioManager.STREAM_MUSIC,
-                AudioManager.AUDIOFOCUS_GAIN
-            ) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
-        }
+    private fun requestAudioFocus(): Boolean {
+        val focusRequest = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+            .setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                    .build()
+            )
+            .setAcceptsDelayedFocusGain(true)
+            .setOnAudioFocusChangeListener { }
+            .build()
+
+        return audioManager.requestAudioFocus(focusRequest) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
     }
 
     private fun abandonAudioFocus() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val focusRequest = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN).build()
-            audioManager.abandonAudioFocusRequest(focusRequest)
-        } else {
-            @Suppress("DEPRECATION")
-            audioManager.abandonAudioFocus(null)
-        }
+        val focusRequest = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN).build()
+        audioManager.abandonAudioFocusRequest(focusRequest)
     }
 
     fun stop() {
@@ -123,7 +109,9 @@ class AudioPlaybackManager(private val context: Context) {
     }
 
     fun resume() {
-        mediaPlayer?.start()
+        if (mediaPlayer != null && !isPlaying()) {
+            mediaPlayer?.start()
+        }
     }
 
     fun isPlaying(): Boolean {
@@ -131,4 +119,16 @@ class AudioPlaybackManager(private val context: Context) {
     }
 
     fun getCurrentSong(): Song? = currentSong
+
+    fun getCurrentPosition(): Int {
+        return mediaPlayer?.currentPosition ?: 0
+    }
+
+    fun getDuration(): Int {
+        return mediaPlayer?.duration ?: 0
+    }
+
+    fun seekTo(position: Int) {
+        mediaPlayer?.seekTo(position)
+    }
 }
