@@ -46,11 +46,13 @@ class AudioPlaybackManager(private val context: Context) {
                         currentSong = song
                         Log.d("AudioPlayback", "▶ Now playing: ${song.title}")
                     }
+
+                    isLooping = true
+
                     setOnCompletionListener {
-                        onPlaybackComplete?.invoke()
-                        currentSong = null
-                        abandonAudioFocus()
+                        Log.d("AudioPlayback", "🔄 Song completed, looping...")
                     }
+
                     setOnErrorListener { _, what, extra ->
                         val errorMsg = "Playback error: $what, $extra"
                         Log.e("AudioPlayback", errorMsg)
@@ -130,5 +132,13 @@ class AudioPlaybackManager(private val context: Context) {
 
     fun seekTo(position: Int) {
         mediaPlayer?.seekTo(position)
+    }
+
+    fun setLooping(looping: Boolean) {
+        mediaPlayer?.isLooping = looping
+    }
+
+    fun isLooping(): Boolean {
+        return mediaPlayer?.isLooping ?: false
     }
 }
