@@ -101,40 +101,44 @@ class PlaybackManager(
     }
 
     private suspend fun checkStreetAssignment(lat: Double, lon: Double) {
-        val streetName = GeocodingHelper.getStreetNameFromCoordinates(lat, lon)
-        streetName?.let { street ->
-            _currentStreet.value = street
+        try {
+            val streetName = GeocodingHelper.getStreetNameFromCoordinates(lat, lon)
+            streetName?.let { street ->
+                _currentStreet.value = street
 
-            val assignments = repository.getAllAssignments()
-            val assignment = assignments.find { it.streetName == street }
+                val assignments = repository.getAllAssignments()
+                val assignment = assignments.find { it.streetName == street }
 
-            if (assignment != null) {
-                val song = repository.getAllSongs().find { it.id == assignment.songId }
-                song?.let {
-                    if (street != lastPlayedStreet || it.id != lastPlayedSongId) {
-                        playbackService?.playSongOnStreet(it, street)
-                        _playbackState.value = PlaybackState.Playing(song = it, street = street)
-                        lastPlayedStreet = street
-                        lastPlayedSongId = it.id
-                    } else {
-                        if (_playbackState.value is PlaybackState.Playing) {
-                            val currentState = _playbackState.value as PlaybackState.Playing
-                            if (currentState.song?.id != it.id || currentState.street != street) {
-                                _playbackState.value = PlaybackState.Playing(song = it, street = street)
+                if (assignment != null) {
+                    val song = repository.getAllSongs().find { it.id == assignment.songId }
+                    song?.let {
+                        if (street != lastPlayedStreet || it.id != lastPlayedSongId) {
+                            playbackService?.playSongOnStreet(it, street)
+                            _playbackState.value = PlaybackState.Playing(song = it, street = street)
+                            lastPlayedStreet = street
+                            lastPlayedSongId = it.id
+                        } else {
+                            if (_playbackState.value is PlaybackState.Playing) {
+                                val currentState = _playbackState.value as PlaybackState.Playing
+                                if (currentState.song?.id != it.id || currentState.street != street) {
+                                    _playbackState.value = PlaybackState.Playing(song = it, street = street)
+                                }
                             }
                         }
                     }
-                }
-            } else {
-                if (lastPlayedStreet != null) {
-                    playbackService?.stopPlayback()
-                    _playbackState.value = PlaybackState.Playing(song = null, street = street)
-                    lastPlayedStreet = null
-                    lastPlayedSongId = -1L
                 } else {
-                    _playbackState.value = PlaybackState.Playing(song = null, street = street)
+                    if (lastPlayedStreet != null) {
+                        playbackService?.stopPlayback()
+                        _playbackState.value = PlaybackState.Playing(song = null, street = street)
+                        lastPlayedStreet = null
+                        lastPlayedSongId = -1L
+                    } else {
+                        _playbackState.value = PlaybackState.Playing(song = null, street = street)
+                    }
                 }
             }
+        } catch (e: Exception) {
+            e.printStackTrace()
         }
     }
 

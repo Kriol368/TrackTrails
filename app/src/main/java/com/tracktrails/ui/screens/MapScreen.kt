@@ -71,24 +71,14 @@ fun MapScreen(
                 errorMessage = null
 
                 coroutineScope.launch {
-                    try {
-                        val streetName = GeocodingHelper.getStreetNameFromCoordinates(lat, lon)
-                        isLoading = false
+                    val streetName = GeocodingHelper.getStreetNameFromCoordinates(lat, lon)
+                    isLoading = false
 
-                        if (streetName != null) {
-                            detectedStreetName = streetName
-
-                            if (availableSongs.isEmpty()) {
-                                errorMessage = "No songs available. Add music folders first."
-                            } else {
-                                showSongPicker = true
-                            }
-                        } else {
-                            errorMessage = "Could not detect street name"
-                        }
-                    } catch (e: Exception) {
-                        isLoading = false
-                        errorMessage = "Error: ${e.message}"
+                    if (streetName != null) {
+                        detectedStreetName = streetName
+                        showSongPicker = true
+                    } else {
+                        errorMessage = "Could not detect street name"
                     }
                 }
             }
@@ -114,12 +104,11 @@ fun MapScreen(
                 text = message,
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .padding(top = 72.dp, start = 16.dp, end = 16.dp),
+                    .padding(16.dp),
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodyMedium
             )
         }
-
     }
 
     if (showSongPicker && detectedStreetName != null) {
@@ -133,24 +122,18 @@ fun MapScreen(
             onSongSelected = { song ->
                 selectedLocation?.let { (lat, lon) ->
                     coroutineScope.launch {
-                        try {
-                            val assignment = StreetAssignment(
-                                streetName = detectedStreetName!!,
-                                latitude = lat,
-                                longitude = lon,
-                                songId = song.id
-                            )
+                        val assignment = StreetAssignment(
+                            streetName = detectedStreetName!!,
+                            latitude = lat,
+                            longitude = lon,
+                            songId = song.id
+                        )
 
-                            repository.insertOrUpdateStreetAssignment(assignment)
-                            onAssignmentCreated()
-
-                        } catch (_: Exception) {
-                            errorMessage = "Error creating assignment"
-                        } finally {
-                            showSongPicker = false
-                            detectedStreetName = null
-                            selectedLocation = null
-                        }
+                        repository.insertOrUpdateStreetAssignment(assignment)
+                        onAssignmentCreated()
+                        showSongPicker = false
+                        detectedStreetName = null
+                        selectedLocation = null
                     }
                 }
             }
