@@ -119,29 +119,32 @@ fun AppContent(
 ) {
     val context = LocalContext.current
     val permissionState = rememberPermissionState()
-
-    val showMainApp by remember {
-        derivedStateOf { permissionState.hasLocationPermission }
-    }
+    var showMainApp by remember { mutableStateOf(false) }
 
     LaunchedEffect(permissionState.hasLocationPermission) {
         if (permissionState.hasLocationPermission) {
-            Log.d("AppContent", "Location permission granted, showing main app")
+            showMainApp = true
+            Log.d("AppContent", "Permissions granted, showing main app")
+        } else {
+            showMainApp = false
         }
     }
 
-    if (!showMainApp) {
+    LaunchedEffect(Unit) {
+        showMainApp = permissionState.hasLocationPermission
+    }
+
+    if (showMainApp) {
+        MainAppContent(repository, playbackManager)
+    } else {
         PermissionScreen(
             permissionState = permissionState,
             onPermissionsGranted = {
-                Log.d("AppContent", "Permissions granted callback")
+                showMainApp = true
             }
         )
-    } else {
-        MainAppContent(repository, playbackManager)
     }
 }
-
 @Composable
 fun MainAppContent(
     repository: MusicRepository,
