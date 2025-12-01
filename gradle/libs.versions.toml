@@ -18,6 +18,8 @@ sqlite = "2.6.1"
 sqliteKtx = "2.6.1"
 ktor = "2.3.5"
 coroutines = "1.7.3"
+foundation = "1.9.5"
+uiText = "1.9.5"
 
 [libraries]
 # AndroidX Core
@@ -63,6 +65,8 @@ ktor-client-logging = { module = "io.ktor:ktor-client-logging", version.ref = "k
 
 # Coroutines
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
+androidx-compose-foundation = { group = "androidx.compose.foundation", name = "foundation", version.ref = "foundation" }
+androidx-compose-ui-text = { group = "androidx.compose.ui", name = "ui-text", version.ref = "uiText" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

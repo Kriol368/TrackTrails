@@ -7,6 +7,7 @@ import android.app.Service
 import android.content.Intent
 import android.os.Binder
 import android.os.IBinder
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.tracktrails.domain.models.Song
 
@@ -57,9 +58,14 @@ class PlaybackForegroundService : Service() {
     }
 
     fun stopPlayback() {
-        audioPlaybackManager.stop()
-        currentStreet = null
-        updateNotification("Stopped", null)
+        try {
+            audioPlaybackManager.stop()
+            currentStreet = null
+            updateNotification("Stopped", null)
+        } catch (e: Exception) {
+            Log.e("PlaybackService", "Error stopping playback", e)
+            currentStreet = null
+        }
     }
 
     fun pausePlayback() {
