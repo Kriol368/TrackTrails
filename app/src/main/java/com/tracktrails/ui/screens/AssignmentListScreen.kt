@@ -344,12 +344,6 @@ fun SearchBar(
             }
         ),
         shape = RoundedCornerShape(12.dp),
-        colors = androidx.compose.material3.TextFieldDefaults.outlinedTextFieldColors(
-            focusedBorderColor = MaterialTheme.colorScheme.primary,
-            unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
-            focusedLabelColor = MaterialTheme.colorScheme.primary,
-            cursorColor = MaterialTheme.colorScheme.primary
-        )
     )
 }
 

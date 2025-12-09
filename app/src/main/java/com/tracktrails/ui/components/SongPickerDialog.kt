@@ -120,7 +120,6 @@ fun SongPickerDialog(
                         }
                     },
                     singleLine = true,
-                    colors = TextFieldDefaults.outlinedTextFieldColors()
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
