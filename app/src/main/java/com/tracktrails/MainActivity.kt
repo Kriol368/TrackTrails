@@ -1,7 +1,6 @@
 package com.tracktrails
 
 import android.content.ComponentName
-import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
 import android.os.Bundle
@@ -9,10 +8,22 @@ import android.os.IBinder
 import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -88,7 +99,7 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         try {
             val intent = Intent(this, PlaybackForegroundService::class.java)
-            bindService(intent, serviceConnection, Context.BIND_AUTO_CREATE)
+            bindService(intent, serviceConnection, BIND_AUTO_CREATE)
         } catch (e: Exception) {
             Log.e("MainActivity", "Failed to bind service", e)
         }
@@ -119,29 +130,32 @@ fun AppContent(
 ) {
     val context = LocalContext.current
     val permissionState = rememberPermissionState()
-
-    val showMainApp by remember {
-        derivedStateOf { permissionState.hasLocationPermission }
-    }
+    var showMainApp by remember { mutableStateOf(false) }
 
     LaunchedEffect(permissionState.hasLocationPermission) {
         if (permissionState.hasLocationPermission) {
-            Log.d("AppContent", "Location permission granted, showing main app")
+            showMainApp = true
+            Log.d("AppContent", "Permissions granted, showing main app")
+        } else {
+            showMainApp = false
         }
     }
 
-    if (!showMainApp) {
+    LaunchedEffect(Unit) {
+        showMainApp = permissionState.hasLocationPermission
+    }
+
+    if (showMainApp) {
+        MainAppContent(repository, playbackManager)
+    } else {
         PermissionScreen(
             permissionState = permissionState,
             onPermissionsGranted = {
-                Log.d("AppContent", "Permissions granted callback")
+                showMainApp = true
             }
         )
-    } else {
-        MainAppContent(repository, playbackManager)
     }
 }
-
 @Composable
 fun MainAppContent(
     repository: MusicRepository,

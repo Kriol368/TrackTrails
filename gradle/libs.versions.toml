@@ -8,16 +8,18 @@ junit = "4.13.2"
 junitVersion = "1.3.0"
 espressoCore = "3.7.0"
 lifecycleRuntimeKtx = "2.9.4"
-activityCompose = "1.11.0"
+activityCompose = "1.12.0"
 composeBom = "2024.09.00"
 lifecycleViewmodelCompose = "2.9.4"
 media = "1.7.1"
 osmdroidAndroid = "6.1.20"
 playServicesLocation = "21.3.0"
 sqlite = "2.6.2"
-sqliteKtx = "2.6.1"
+sqliteKtx = "2.6.2"
 ktor = "2.3.5"
 coroutines = "1.7.3"
+foundation = "1.9.5"
+uiText = "1.9.5"
 
 [libraries]
 # AndroidX Core
@@ -63,6 +65,8 @@ ktor-client-logging = { module = "io.ktor:ktor-client-logging", version.ref = "k
 
 # Coroutines
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
+androidx-compose-foundation = { group = "androidx.compose.foundation", name = "foundation", version.ref = "foundation" }
+androidx-compose-ui-text = { group = "androidx.compose.ui", name = "ui-text", version.ref = "uiText" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

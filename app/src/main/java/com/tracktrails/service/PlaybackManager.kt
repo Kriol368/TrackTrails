@@ -2,6 +2,7 @@ package com.tracktrails.service
 
 import android.content.Context
 import android.content.Intent
+import android.util.Log
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import com.tracktrails.data.repository.MusicRepository
@@ -52,18 +53,25 @@ class PlaybackManager(
     }
 
     fun stopPlayback() {
-        playbackService?.stopPlayback()
-        locationTracker.stopLocationTracking()
+        try {
+            playbackService?.stopPlayback()
 
-        val intent = Intent(context, PlaybackForegroundService::class.java)
-        context.stopService(intent)
+            locationTracker.stopLocationTracking()
 
-        _playbackState.value = PlaybackState.Stopped
-        _currentStreet.value = null
-        lastPlayedStreet = null
-        lastPlayedSongId = -1L
+            _playbackState.value = PlaybackState.Stopped
+            _currentStreet.value = null
+            lastPlayedStreet = null
+            lastPlayedSongId = -1L
+
+            val intent = Intent(context, PlaybackForegroundService::class.java)
+            context.stopService(intent)
+
+        } catch (e: Exception) {
+            Log.e("PlaybackManager", "Error stopping playback", e)
+            _playbackState.value = PlaybackState.Stopped
+            _currentStreet.value = null
+        }
     }
-
     fun pausePlayback() {
         playbackService?.pausePlayback()
         _playbackState.value = PlaybackState.Paused(
