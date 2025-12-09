@@ -1,26 +1,58 @@
 package com.tracktrails.ui.components
 
-import androidx.compose.animation.*
+import android.graphics.Bitmap
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.tracktrails.domain.models.Song
 import com.tracktrails.R
+import com.tracktrails.domain.models.Song
+import com.tracktrails.utils.AlbumCoverManager
 import kotlinx.coroutines.delay
 
 @Composable
@@ -32,10 +64,22 @@ fun PlaybackController(
     onStop: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
+    val albumCoverManager = remember { AlbumCoverManager(context) }
+    var coverArt by remember { mutableStateOf<Bitmap?>(null) }
+
     var prevSong by remember { mutableStateOf<Song?>(null) }
     var prevStreet by remember { mutableStateOf<String?>(null) }
     var showContent by remember { mutableStateOf(false) }
     var stopPressed by remember { mutableStateOf(false) }
+
+    LaunchedEffect(currentSong) {
+        coverArt = if (currentSong != null) {
+            albumCoverManager.getCoverForSong(currentSong.filePath)
+        } else {
+            null
+        }
+    }
 
     LaunchedEffect(currentSong, currentStreet) {
         if (currentSong != null && currentStreet != null) {
@@ -62,15 +106,6 @@ fun PlaybackController(
     val hasContent = displaySong != null && displayStreet != null
 
     val backgroundColor by animateColorAsState(
-        targetValue = if (hasContent) {
-            MaterialTheme.colorScheme.primaryContainer
-        } else {
-            MaterialTheme.colorScheme.surfaceVariant
-        },
-        animationSpec = tween(durationMillis = 300)
-    )
-
-    val iconBackgroundColor by animateColorAsState(
         targetValue = if (hasContent) {
             MaterialTheme.colorScheme.primaryContainer
         } else {
@@ -109,17 +144,36 @@ fun PlaybackController(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(50.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(iconBackgroundColor),
+                            .size(96.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(
+                                if (coverArt != null) Color.Transparent
+                                else MaterialTheme.colorScheme.surfaceVariant
+                            ),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.play),
-                            contentDescription = if (show) "Now playing" else "Ready",
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(24.dp)
-                        )
+                        if (coverArt != null) {
+                            Image(
+                                bitmap = coverArt!!.asImageBitmap(),
+                                contentDescription = "Album cover",
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop
+                            )
+                        } else if (show && displaySong != null) {
+                            Icon(
+                                painter = painterResource(id = R.drawable.music_note),
+                                contentDescription = "Now playing",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(28.dp)
+                            )
+                        } else {
+                            Icon(
+                                painter = painterResource(id = R.drawable.music_note),
+                                contentDescription = "Ready",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(28.dp)
+                            )
+                        }
                     }
 
                     Spacer(modifier = Modifier.width(16.dp))
