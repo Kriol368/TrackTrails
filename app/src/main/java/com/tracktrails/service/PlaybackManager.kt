@@ -31,7 +31,6 @@ class PlaybackManager(
 
     private var lastPlayedStreet: String? = null
     private var lastPlayedSongId: Long = -1L
-    private var isServiceBound = false
 
     init {
         setupLocationListener()
@@ -72,6 +71,7 @@ class PlaybackManager(
             _currentStreet.value = null
         }
     }
+
     fun pausePlayback() {
         playbackService?.pausePlayback()
         _playbackState.value = PlaybackState.Paused(
@@ -129,7 +129,8 @@ class PlaybackManager(
                             if (_playbackState.value is PlaybackState.Playing) {
                                 val currentState = _playbackState.value as PlaybackState.Playing
                                 if (currentState.song?.id != it.id || currentState.street != street) {
-                                    _playbackState.value = PlaybackState.Playing(song = it, street = street)
+                                    _playbackState.value =
+                                        PlaybackState.Playing(song = it, street = street)
                                 }
                             }
                         }

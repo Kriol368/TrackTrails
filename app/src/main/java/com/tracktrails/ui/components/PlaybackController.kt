@@ -97,7 +97,6 @@ fun PlaybackController(
             delay(350)
             prevSong = null
             prevStreet = null
-            stopPressed = false
         }
     }
 

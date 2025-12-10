@@ -27,7 +27,10 @@ class MusicRepository(context: Context) {
         val existingAssignment = getAssignmentByStreetName(assignment.streetName)
 
         return if (existingAssignment != null) {
-            Log.d("MusicRepository", "Overwriting existing assignment for: '${assignment.streetName}'")
+            Log.d(
+                "MusicRepository",
+                "Overwriting existing assignment for: '${assignment.streetName}'"
+            )
 
             val values = ContentValues().apply {
                 put(DatabaseHelper.COLUMN_SONG_ID_FK, assignment.songId)
@@ -44,10 +47,16 @@ class MusicRepository(context: Context) {
             )
 
             if (rowsAffected > 0) {
-                Log.d("MusicRepository", "Assignment overwritten: '${assignment.streetName}' -> New song ID: ${assignment.songId}")
+                Log.d(
+                    "MusicRepository",
+                    "Assignment overwritten: '${assignment.streetName}' -> New song ID: ${assignment.songId}"
+                )
                 existingAssignment.id
             } else {
-                Log.e("MusicRepository", "Error overwriting assignment for: ${assignment.streetName}")
+                Log.e(
+                    "MusicRepository",
+                    "Error overwriting assignment for: ${assignment.streetName}"
+                )
                 -1L
             }
         } else {
@@ -61,9 +70,15 @@ class MusicRepository(context: Context) {
 
             val result = db.insert(DatabaseHelper.TABLE_STREET_ASSIGNMENTS, null, values)
             if (result == -1L) {
-                Log.e("MusicRepository", "Database error inserting assignment for: ${assignment.streetName}")
+                Log.e(
+                    "MusicRepository",
+                    "Database error inserting assignment for: ${assignment.streetName}"
+                )
             } else {
-                Log.d("MusicRepository", "New assignment created: '${assignment.streetName}' -> Song ID: ${assignment.songId}")
+                Log.d(
+                    "MusicRepository",
+                    "New assignment created: '${assignment.streetName}' -> Song ID: ${assignment.songId}"
+                )
             }
             result
         }

@@ -26,7 +26,8 @@ object GeocodingHelper {
                 }
                 lastRequestTime = currentTime
 
-                val urlString = "https://nominatim.openstreetmap.org/reverse?format=json&lat=$lat&lon=$lon&addressdetails=1"
+                val urlString =
+                    "https://nominatim.openstreetmap.org/reverse?format=json&lat=$lat&lon=$lon&addressdetails=1"
                 val url = URL(urlString)
                 val connection = url.openConnection() as HttpsURLConnection
 
@@ -69,14 +70,9 @@ object GeocodingHelper {
                 address.has("residential") -> address.getString("residential")
                 else -> null
             }
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             null
         }
     }
 
-    fun clearCache() {
-        streetCache.clear()
-    }
-
-    fun getCacheSize(): Int = streetCache.size
 }

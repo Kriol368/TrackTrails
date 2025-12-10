@@ -27,10 +27,10 @@ private val LightColorScheme = lightColorScheme(
     onPrimary = Color.White,
     primaryContainer = LightGreen,
     onPrimaryContainer = DarkGreen,
-    secondary = Color(0xFF2196F3), // Azul como color secundario
+    secondary = Color(0xFF2196F3),
     secondaryContainer = Color(0xFFBBDEFB),
     onSecondaryContainer = Color(0xFF0D47A1),
-    tertiary = Color(0xFF9C27B0), // Púrpura como color terciario
+    tertiary = Color(0xFF9C27B0),
     background = SurfaceGreen,
     onBackground = Color.Black,
     surface = Color.White,
@@ -64,7 +64,6 @@ private val DarkColorScheme = darkColorScheme(
     outline = Color(0xFF444444)
 )
 
-// Para fuentes, usaré las predeterminadas pero con pesos modificados
 val Typography = androidx.compose.material3.Typography(
     displayLarge = androidx.compose.material3.Typography().displayLarge.copy(fontWeight = FontWeight.Bold),
     displayMedium = androidx.compose.material3.Typography().displayMedium.copy(fontWeight = FontWeight.Bold),

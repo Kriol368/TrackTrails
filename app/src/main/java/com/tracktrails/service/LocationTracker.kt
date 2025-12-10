@@ -79,5 +79,4 @@ class LocationTracker(context: Context) {
         Log.d("LocationTracker", "Location tracking stopped")
     }
 
-    fun isTracking(): Boolean = isTracking
 }

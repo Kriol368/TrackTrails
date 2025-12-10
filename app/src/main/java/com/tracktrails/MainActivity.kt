@@ -128,7 +128,7 @@ fun AppContent(
     repository: MusicRepository,
     playbackManager: PlaybackManager
 ) {
-    val context = LocalContext.current
+    LocalContext.current
     val permissionState = rememberPermissionState()
     var showMainApp by remember { mutableStateOf(false) }
 
@@ -151,11 +151,11 @@ fun AppContent(
         PermissionScreen(
             permissionState = permissionState,
             onPermissionsGranted = {
-                showMainApp = true
             }
         )
     }
 }
+
 @Composable
 fun MainAppContent(
     repository: MusicRepository,
@@ -163,7 +163,6 @@ fun MainAppContent(
 ) {
     var currentScreen by remember { mutableStateOf<Screen>(Screen.AssignmentList) }
     val playbackState by playbackManager.playbackState.collectAsState()
-    val currentStreet by playbackManager.currentStreet.collectAsState()
 
     Column(
         modifier = Modifier
@@ -186,6 +185,7 @@ fun MainAppContent(
                         }
                     )
                 }
+
                 Screen.Map -> {
                     MapScreen(
                         repository = repository,
@@ -197,6 +197,7 @@ fun MainAppContent(
                         }
                     )
                 }
+
                 Screen.DirectorySelection -> {
                     DirectorySelectionScreen(
                         repository = repository,

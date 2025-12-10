@@ -44,7 +44,7 @@ class PlaybackForegroundService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val notification = createNotification("TrackTrails", "Ready to play street music", null)
+        val notification = createNotification("TrackTrails", "Ready to play street music")
         startForeground(NOTIFICATION_ID, notification)
         return START_STICKY
     }
@@ -80,7 +80,6 @@ class PlaybackForegroundService : Service() {
 
     fun isPlaying(): Boolean = audioPlaybackManager.isPlaying()
 
-    fun getCurrentStreet(): String? = currentStreet
     fun getCurrentSong(): Song? = audioPlaybackManager.getCurrentSong()
 
     private fun createNotificationChannel() {
@@ -94,7 +93,7 @@ class PlaybackForegroundService : Service() {
         notificationManager.createNotificationChannel(channel)
     }
 
-    private fun createNotification(title: String, text: String, song: Song?): Notification {
+    private fun createNotification(title: String, text: String): Notification {
         val builder = NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle(title)
             .setContentText(text)
@@ -107,7 +106,7 @@ class PlaybackForegroundService : Service() {
 
     private fun updateNotification(status: String, song: Song?) {
         val title = song?.let { "${it.title} - ${it.artist}" } ?: "TrackTrails"
-        val notification = createNotification(title, status, song)
+        val notification = createNotification(title, status)
         notificationManager.notify(NOTIFICATION_ID, notification)
     }
 

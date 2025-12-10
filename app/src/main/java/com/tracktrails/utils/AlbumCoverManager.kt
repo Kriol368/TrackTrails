@@ -13,7 +13,6 @@ import java.io.File
 
 class AlbumCoverManager(private val context: Context) {
 
-    private val memoryCache = mutableMapOf<String, Bitmap>()
     private val cacheDir = File(context.cacheDir, "folder_covers")
 
     init {
@@ -109,8 +108,4 @@ class AlbumCoverManager(private val context: Context) {
         return bitmap.scale(width, height)
     }
 
-    fun clearCache() {
-        cacheDir.listFiles()?.forEach { it.delete() }
-        memoryCache.clear()
-    }
 }

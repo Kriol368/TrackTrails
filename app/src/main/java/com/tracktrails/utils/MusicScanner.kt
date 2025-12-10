@@ -16,25 +16,26 @@ import java.io.FileDescriptor
 
 class MusicScanner(private val context: Context) {
 
-    suspend fun scanDirectoriesForMusic(directories: List<MusicDirectory>): List<Song> = withContext(Dispatchers.IO) {
-        val musicList = mutableListOf<Song>()
+    suspend fun scanDirectoriesForMusic(directories: List<MusicDirectory>): List<Song> =
+        withContext(Dispatchers.IO) {
+            val musicList = mutableListOf<Song>()
 
-        if (directories.isEmpty()) {
+            if (directories.isEmpty()) {
+                return@withContext musicList
+            }
+
+            directories.forEach { directory ->
+                try {
+                    val directoryUri = directory.path.toUri()
+                    val songsInDir = scanDirectoryTree(directoryUri)
+                    musicList.addAll(songsInDir)
+                } catch (e: Exception) {
+                    Log.e("MusicScanner", "Error scanning directory", e)
+                }
+            }
+
             return@withContext musicList
         }
-
-        directories.forEach { directory ->
-            try {
-                val directoryUri = directory.path.toUri()
-                val songsInDir = scanDirectoryTree(directoryUri)
-                musicList.addAll(songsInDir)
-            } catch (e: Exception) {
-                Log.e("MusicScanner", "Error scanning directory", e)
-            }
-        }
-
-        return@withContext musicList
-    }
 
     private fun scanDirectoryTree(treeUri: Uri): List<Song> {
         val songs = mutableListOf<Song>()
@@ -74,9 +75,12 @@ class MusicScanner(private val context: Context) {
                     return
                 }
 
-                val idColumn = c.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
-                val nameColumn = c.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
-                val mimeTypeColumn = c.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_MIME_TYPE)
+                val idColumn =
+                    c.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
+                val nameColumn =
+                    c.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+                val mimeTypeColumn =
+                    c.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_MIME_TYPE)
 
                 do {
                     val documentId = c.getString(idColumn)
@@ -84,7 +88,8 @@ class MusicScanner(private val context: Context) {
                     val mimeType = c.getString(mimeTypeColumn)
 
                     if (mimeType == DocumentsContract.Document.MIME_TYPE_DIR) {
-                        val childUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, documentId)
+                        val childUri =
+                            DocumentsContract.buildDocumentUriUsingTree(treeUri, documentId)
                         scanDirectoryRecursive(treeUri, childUri, songs)
                     } else if (isAudioFile(displayName, mimeType)) {
                         val song = createSongFromDocument(treeUri, documentId, displayName)
@@ -98,7 +103,11 @@ class MusicScanner(private val context: Context) {
         }
     }
 
-    private fun createSongFromDocument(treeUri: Uri, documentId: String, displayName: String): Song? {
+    private fun createSongFromDocument(
+        treeUri: Uri,
+        documentId: String,
+        displayName: String
+    ): Song? {
         return try {
             val documentUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, documentId)
             val metadata = getAudioMetadataFromUri(documentUri)
@@ -135,7 +144,8 @@ class MusicScanner(private val context: Context) {
                     title = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE),
                     artist = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST),
                     album = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUM),
-                    duration = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()
+                    duration = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
+                        ?.toLongOrNull()
                 )
             } ?: AudioMetadata()
         } catch (_: Exception) {

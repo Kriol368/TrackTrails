@@ -98,7 +98,6 @@ fun AssignmentListScreen(
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        // Header con gradiente
         Box(
             modifier = Modifier
                 .fillMaxWidth()

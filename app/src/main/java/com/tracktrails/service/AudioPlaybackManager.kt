@@ -6,9 +6,9 @@ import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaPlayer
 import android.util.Log
+import androidx.core.net.toUri
 import com.tracktrails.domain.models.Song
 import java.io.IOException
-import androidx.core.net.toUri
 
 class AudioPlaybackManager(private val context: Context) {
     private var mediaPlayer: MediaPlayer? = null
@@ -37,7 +37,7 @@ class AudioPlaybackManager(private val context: Context) {
                         song.filePath.toUri()
                     }
 
-                    Log.d("AudioPlayback", "Reproduciendo: ${song.title} desde: $uri")
+                    Log.d("AudioPlayback", "Playing: ${song.title} from: $uri")
                     setDataSource(context, uri)
 
                     setOnPreparedListener { mp ->
@@ -121,23 +121,4 @@ class AudioPlaybackManager(private val context: Context) {
 
     fun getCurrentSong(): Song? = currentSong
 
-    fun getCurrentPosition(): Int {
-        return mediaPlayer?.currentPosition ?: 0
-    }
-
-    fun getDuration(): Int {
-        return mediaPlayer?.duration ?: 0
-    }
-
-    fun seekTo(position: Int) {
-        mediaPlayer?.seekTo(position)
-    }
-
-    fun setLooping(looping: Boolean) {
-        mediaPlayer?.isLooping = looping
-    }
-
-    fun isLooping(): Boolean {
-        return mediaPlayer?.isLooping ?: false
-    }
 }
