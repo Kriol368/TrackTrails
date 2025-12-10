@@ -25,13 +25,13 @@ class AlbumCoverManager(private val context: Context) {
             val songUri = songFilePath.toUri()
             val songCover = extractCoverFromSong(songUri)
             if (songCover != null) {
-                return@withContext createThumbnail(songCover, 256, 256)
+                return@withContext createThumbnail(songCover)
             }
 
             val folderUri = getFolderUriFromSongPath(songFilePath) ?: return@withContext null
 
             findAndExtractCoverFromFolder(folderUri)?.let { cover ->
-                createThumbnail(cover, 256, 256)
+                createThumbnail(cover)
             }
 
         } catch (_: Exception) {
@@ -104,8 +104,8 @@ class AlbumCoverManager(private val context: Context) {
         }
     }
 
-    private fun createThumbnail(bitmap: Bitmap, width: Int, height: Int): Bitmap {
-        return bitmap.scale(width, height)
+    private fun createThumbnail(bitmap: Bitmap): Bitmap {
+        return bitmap.scale(256, 256)
     }
 
 }
