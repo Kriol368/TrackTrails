@@ -26,7 +26,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import com.tracktrails.data.repository.MusicRepository
 import com.tracktrails.service.PlaybackForegroundService
 import com.tracktrails.service.PlaybackManager
@@ -128,21 +127,14 @@ fun AppContent(
     repository: MusicRepository,
     playbackManager: PlaybackManager
 ) {
-    LocalContext.current
     val permissionState = rememberPermissionState()
     var showMainApp by remember { mutableStateOf(false) }
 
-    LaunchedEffect(permissionState.hasLocationPermission) {
-        if (permissionState.hasLocationPermission) {
-            showMainApp = true
-            Log.d("AppContent", "Permissions granted, showing main app")
-        } else {
-            showMainApp = false
+    LaunchedEffect(permissionState.allPermissionsGranted) {
+        showMainApp = permissionState.allPermissionsGranted
+        if (showMainApp) {
+            Log.d("AppContent", "All permissions granted, showing main app")
         }
-    }
-
-    LaunchedEffect(Unit) {
-        showMainApp = permissionState.hasLocationPermission
     }
 
     if (showMainApp) {
@@ -151,6 +143,7 @@ fun AppContent(
         PermissionScreen(
             permissionState = permissionState,
             onPermissionsGranted = {
+                showMainApp = true
             }
         )
     }

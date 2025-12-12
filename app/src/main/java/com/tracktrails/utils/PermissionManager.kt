@@ -2,6 +2,7 @@ package com.tracktrails.utils
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
@@ -26,17 +27,42 @@ fun rememberPermissionState(): PermissionState {
         )
     }
 
+    var hasNotificationPermission by rememberSaveable {
+        mutableStateOf(
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.POST_NOTIFICATIONS
+                ) == PackageManager.PERMISSION_GRANTED
+            } else {
+                true
+            }
+        )
+    }
+
     val locationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { isGranted ->
         hasLocationPermission = isGranted
     }
 
-    return remember(hasLocationPermission) {
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
+        hasNotificationPermission = isGranted
+    }
+
+    return remember(hasLocationPermission, hasNotificationPermission) {
         PermissionState(
             hasLocationPermission = hasLocationPermission,
+            hasNotificationPermission = hasNotificationPermission,
             requestLocationPermission = {
                 locationPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+            },
+            requestNotificationPermission = {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
             }
         )
     }
@@ -44,5 +70,10 @@ fun rememberPermissionState(): PermissionState {
 
 data class PermissionState(
     val hasLocationPermission: Boolean,
-    val requestLocationPermission: () -> Unit
-)
+    val hasNotificationPermission: Boolean,
+    val requestLocationPermission: () -> Unit,
+    val requestNotificationPermission: () -> Unit
+) {
+    val allPermissionsGranted: Boolean
+        get() = hasLocationPermission && hasNotificationPermission
+}

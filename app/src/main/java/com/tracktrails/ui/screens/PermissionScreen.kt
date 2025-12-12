@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -35,19 +36,21 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.tracktrails.utils.PermissionState
+import kotlinx.coroutines.delay
 
 @Composable
 fun PermissionScreen(
     permissionState: PermissionState,
     onPermissionsGranted: () -> Unit
 ) {
-    LaunchedEffect(permissionState.hasLocationPermission) {
-        if (permissionState.hasLocationPermission) {
+    LaunchedEffect(permissionState.allPermissionsGranted) {
+        if (permissionState.allPermissionsGranted) {
+            delay(500)
             onPermissionsGranted()
         }
     }
 
-    if (permissionState.hasLocationPermission) {
+    if (permissionState.allPermissionsGranted) {
         return
     }
 
@@ -122,7 +125,23 @@ fun PermissionScreen(
                     try {
                         permissionState.requestLocationPermission()
                     } catch (e: Exception) {
-                        Log.e("PermissionScreen", "Permission request failed", e)
+                        Log.e("PermissionScreen", "Location permission request failed", e)
+                    }
+                }
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            PermissionItem(
+                icon = Icons.Default.Notifications,
+                title = "Notification Access",
+                description = "To show playback controls and current street information",
+                isGranted = permissionState.hasNotificationPermission,
+                onRequestPermission = {
+                    try {
+                        permissionState.requestNotificationPermission()
+                    } catch (e: Exception) {
+                        Log.e("PermissionScreen", "Notification permission request failed", e)
                     }
                 }
             )
@@ -154,6 +173,28 @@ fun PermissionScreen(
                         textAlign = TextAlign.Center
                     )
                 }
+            }
+
+            if (!permissionState.allPermissionsGranted) {
+                Spacer(modifier = Modifier.height(24.dp))
+                Button(
+                    onClick = onPermissionsGranted,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    ),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text("Continue Anyway", fontWeight = FontWeight.Bold)
+                }
+                Text(
+                    text = "Some features may be limited without permissions",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.outline,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
             }
         }
     }
