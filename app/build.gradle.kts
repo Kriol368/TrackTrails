@@ -77,6 +77,7 @@ dependencies {
     implementation(libs.androidx.compose.ui.text)
     implementation(libs.androidx.compose.foundation.layout)
     implementation(libs.androidx.foundation)
+    implementation(libs.androidx.ui.text)
 
     // Testing
     testImplementation(libs.junit)

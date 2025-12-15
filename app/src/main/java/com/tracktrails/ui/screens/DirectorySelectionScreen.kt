@@ -1,9 +1,6 @@
 package com.tracktrails.ui.screens
 
-import android.content.Intent
 import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,6 +22,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -69,205 +67,212 @@ fun DirectorySelectionScreen(
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
 
+    var showDirectoryPicker by remember { mutableStateOf(false) }
     var directories by remember { mutableStateOf<List<MusicDirectory>>(emptyList()) }
     var isLoading by remember { mutableStateOf(false) }
     var scanProgress by remember { mutableStateOf("") }
-
-    val directoryPickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        if (result.resultCode == android.app.Activity.RESULT_OK) {
-            result.data?.let { intent ->
-                val uriString = intent.getStringExtra("directory_uri")
-                if (uriString != null) {
-                    coroutineScope.launch {
-                        isLoading = true
-                        scanProgress = "Adding folder..."
-
-                        try {
-                            val directoryName = getDirectoryNameFromUri(uriString.toUri())
-                            val directory = MusicDirectory(
-                                path = uriString,
-                                name = directoryName
-                            )
-                            repository.insertMusicDirectory(directory)
-                            directories = repository.getAllMusicDirectories()
-
-                            scanProgress = "Scanning for music files..."
-                            val scanner = MusicScanner(context)
-                            val newSongs = scanner.scanDirectoriesForMusic(listOf(directory))
-
-                            scanProgress = "Saving ${newSongs.size} songs..."
-                            newSongs.forEach { song ->
-                                repository.insertSong(song)
-                            }
-
-                            onDirectoriesUpdated()
-                        } catch (_: Exception) {
-                        } finally {
-                            isLoading = false
-                            scanProgress = ""
-                        }
-                    }
-                }
-            }
-        }
-    }
 
     LaunchedEffect(Unit) {
         directories = repository.getAllMusicDirectories()
     }
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            MaterialTheme.colorScheme.primary,
-                            MaterialTheme.colorScheme.primaryContainer
+    if (showDirectoryPicker) {
+        DirectoryPickerDialog(
+            onDirectorySelected = { uri ->
+                showDirectoryPicker = false
+                coroutineScope.launch {
+                    isLoading = true
+                    scanProgress = "Adding folder..."
+
+                    try {
+                        val directoryName = getDirectoryNameFromUri(uri)
+                        val directory = MusicDirectory(
+                            path = uri.toString(),
+                            name = directoryName
+                        )
+                        repository.insertMusicDirectory(directory)
+                        directories = repository.getAllMusicDirectories()
+
+                        scanProgress = "Scanning for music files..."
+                        val scanner = MusicScanner(context)
+                        val newSongs = scanner.scanDirectoriesForMusic(listOf(directory))
+
+                        scanProgress = "Saving ${newSongs.size} songs..."
+                        newSongs.forEach { song ->
+                            repository.insertSong(song)
+                        }
+
+                        onDirectoriesUpdated()
+                    } catch (_: Exception) {
+                    } finally {
+                        isLoading = false
+                        scanProgress = ""
+                    }
+                }
+            },
+            onCancel = {
+                showDirectoryPicker = false
+            }
+        )
+    }
+
+    Box(
+        modifier = Modifier.fillMaxSize()
+    ) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            // Header
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(
+                                MaterialTheme.colorScheme.primary,
+                                MaterialTheme.colorScheme.primaryContainer
+                            )
                         )
                     )
-                )
-                .padding(horizontal = 20.dp, vertical = 24.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                    .padding(horizontal = 20.dp, vertical = 24.dp)
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(
+                            onClick = onBack,
+                            colors = IconButtonDefaults.iconButtonColors(
+                                containerColor = Color.White.copy(alpha = 0.2f),
+                                contentColor = Color.White
+                            )
+                        ) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Back",
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Column {
+                            Text(
+                                text = "Music Folders",
+                                style = MaterialTheme.typography.titleLarge,
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = "${directories.size} folders added",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = Color.White.copy(alpha = 0.9f)
+                            )
+                        }
+                    }
+
                     IconButton(
-                        onClick = onBack,
+                        onClick = { showDirectoryPicker = true },
                         colors = IconButtonDefaults.iconButtonColors(
                             containerColor = Color.White.copy(alpha = 0.2f),
                             contentColor = Color.White
                         )
                     ) {
                         Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Column {
-                        Text(
-                            text = "Music Folders",
-                            style = MaterialTheme.typography.titleLarge,
-                            color = Color.White,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "${directories.size} folders added",
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = Color.White.copy(alpha = 0.9f)
-                        )
-                    }
-                }
-
-                IconButton(
-                    onClick = {
-                        val intent = Intent(context, DirectoryPickerActivity::class.java)
-                        directoryPickerLauncher.launch(intent)
-                    },
-                    colors = IconButtonDefaults.iconButtonColors(
-                        containerColor = Color.White.copy(alpha = 0.2f),
-                        contentColor = Color.White
-                    )
-                ) {
-                    Icon(Icons.Default.Add, contentDescription = "Add Folder", modifier = Modifier.size(24.dp))
-                }
-            }
-        }
-
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
-        ) {
-            if (isLoading) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(MaterialTheme.colorScheme.background.copy(alpha = 0.8f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(48.dp)
-                        )
-                        Text(
-                            text = scanProgress,
-                            style = MaterialTheme.typography.titleLarge
-                        )
-                        Text(
-                            text = "Please wait...",
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            painter = painterResource(id = R.drawable.add_folder),
+                            contentDescription = "Add Folder",
+                            modifier = Modifier.size(24.dp),
+                            tint = Color.White
                         )
                     }
                 }
             }
 
-            Column(
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .alpha(if (isLoading) 0.3f else 1f)
+                    .background(MaterialTheme.colorScheme.background)
             ) {
-                if (directories.isEmpty()) {
-                    EmptyDirectoriesView {
-                        val intent = Intent(context, DirectoryPickerActivity::class.java)
-                        directoryPickerLauncher.launch(intent)
+                if (isLoading) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(MaterialTheme.colorScheme.background.copy(alpha = 0.8f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(48.dp)
+                            )
+                            Text(
+                                text = scanProgress,
+                                style = MaterialTheme.typography.titleLarge
+                            )
+                            Text(
+                                text = "Please wait...",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
-                } else {
-                    DirectoriesList(
-                        directories = directories,
-                        onDelete = { directory ->
-                            coroutineScope.launch {
-                                isLoading = true
-                                scanProgress = "Removing folder..."
+                }
 
-                                try {
-                                    repository.deleteMusicDirectory(directory.id)
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .alpha(if (isLoading) 0.3f else 1f)
+                ) {
+                    if (directories.isEmpty()) {
+                        EmptyDirectoriesView {
+                            showDirectoryPicker = true
+                        }
+                    } else {
+                        DirectoriesList(
+                            directories = directories,
+                            onDelete = { directory ->
+                                coroutineScope.launch {
+                                    isLoading = true
+                                    scanProgress = "Removing folder..."
 
-                                    val remainingDirectories = repository.getAllMusicDirectories()
+                                    try {
+                                        repository.deleteMusicDirectory(directory.id)
 
-                                    scanProgress = "Cleaning songs database..."
-                                    repository.clearAllSongs()
+                                        val remainingDirectories =
+                                            repository.getAllMusicDirectories()
 
-                                    val allAssignments = repository.getAllAssignments()
-                                    allAssignments.forEach { assignment ->
-                                        repository.deleteAssignment(assignment.id)
-                                    }
+                                        scanProgress = "Cleaning songs database..."
+                                        repository.clearAllSongs()
 
-                                    if (remainingDirectories.isNotEmpty()) {
-                                        scanProgress = "Scanning remaining folders..."
-                                        val scanner = MusicScanner(context)
-                                        val newSongs =
-                                            scanner.scanDirectoriesForMusic(remainingDirectories)
-
-                                        scanProgress = "Saving ${newSongs.size} songs..."
-                                        newSongs.forEach { song ->
-                                            repository.insertSong(song)
+                                        val allAssignments = repository.getAllAssignments()
+                                        allAssignments.forEach { assignment ->
+                                            repository.deleteAssignment(assignment.id)
                                         }
+
+                                        if (remainingDirectories.isNotEmpty()) {
+                                            scanProgress = "Scanning remaining folders..."
+                                            val scanner = MusicScanner(context)
+                                            val newSongs =
+                                                scanner.scanDirectoriesForMusic(remainingDirectories)
+
+                                            scanProgress = "Saving ${newSongs.size} songs..."
+                                            newSongs.forEach { song ->
+                                                repository.insertSong(song)
+                                            }
+                                        }
+
+                                        directories = remainingDirectories
+                                        onDirectoriesUpdated()
+
+                                    } catch (_: Exception) {
+                                    } finally {
+                                        isLoading = false
+                                        scanProgress = ""
                                     }
-
-                                    directories = remainingDirectories
-                                    onDirectoriesUpdated()
-
-                                } catch (_: Exception) {
-                                } finally {
-                                    isLoading = false
-                                    scanProgress = ""
                                 }
                             }
-                        }
-                    )
+                        )
+                    }
                 }
             }
         }
@@ -314,7 +319,7 @@ private fun EmptyDirectoriesView(onAddDirectory: () -> Unit) {
             Button(
                 onClick = onAddDirectory,
                 shape = RoundedCornerShape(12.dp),
-                colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary
                 ),

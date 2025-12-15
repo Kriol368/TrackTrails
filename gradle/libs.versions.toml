@@ -22,6 +22,7 @@ foundation = "1.9.5"
 uiText = "1.9.5"
 foundationLayout = "1.10.0"
 foundationVersion = "1.10.0"
+uiTextVersion = "1.10.0"
 
 [libraries]
 # AndroidX Core
@@ -71,6 +72,7 @@ androidx-compose-foundation = { group = "androidx.compose.foundation", name = "f
 androidx-compose-ui-text = { group = "androidx.compose.ui", name = "ui-text", version.ref = "uiText" }
 androidx-compose-foundation-layout = { group = "androidx.compose.foundation", name = "foundation-layout", version.ref = "foundationLayout" }
 androidx-foundation = { group = "androidx.compose.foundation", name = "foundation", version.ref = "foundationVersion" }
+androidx-ui-text = { group = "androidx.compose.ui", name = "ui-text", version.ref = "uiTextVersion" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
