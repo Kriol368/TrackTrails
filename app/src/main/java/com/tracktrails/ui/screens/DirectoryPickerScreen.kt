@@ -97,7 +97,7 @@ fun DirectoryPickerScreen(
         topBar = {
             CenterAlignedTopAppBar(
                 title = {
-                    Text("Add Music")
+                    Text("Add Music", style = MaterialTheme.typography.titleLarge)
                 },
                 navigationIcon = {
                     IconButton(onClick = onCancel) {
@@ -133,7 +133,7 @@ fun DirectoryPickerScreen(
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = "Choose the folder that you wish to add",
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodyLarge,
                         textAlign = TextAlign.Center,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -173,7 +173,7 @@ fun DirectoryPickerScreen(
                             Spacer(modifier = Modifier.width(12.dp))
                             Text(
                                 text = "Important Legal Notice",
-                                style = MaterialTheme.typography.titleSmall,
+                                style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.onErrorContainer,
                             )
                         }
@@ -182,9 +182,9 @@ fun DirectoryPickerScreen(
                             text = "TrackTrails is designed to be used only with music that you legally own. " +
                                     "Make sure you have the necessary rights for all songs you add. " +
                                     "Using copyrighted content without permission may violate local and international laws.",
-                            style = MaterialTheme.typography.bodySmall,
+                            style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onErrorContainer,
-                            lineHeight = MaterialTheme.typography.bodyMedium.lineHeight,
+                            lineHeight = MaterialTheme.typography.bodyLarge.lineHeight,
                             textAlign = TextAlign.Center
                         )
                     }
@@ -209,19 +209,20 @@ fun DirectoryPickerScreen(
                         .height(56.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.primary
-                    )
+                    ),
+                    shape = MaterialTheme.shapes.large
                 ) {
                     Icon(Icons.Default.Add, contentDescription = "Select folder")
                     Spacer(modifier = Modifier.width(12.dp))
                     Text(
                         "Select Folder",
-                        style = MaterialTheme.typography.titleSmall
+                        style = MaterialTheme.typography.titleMedium
                     )
                 }
 
                 Text(
                     text = "Supports: MP3 • FLAC • WAV • M4A • AAC • OGG",
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.outline,
                     textAlign = TextAlign.Center
                 )

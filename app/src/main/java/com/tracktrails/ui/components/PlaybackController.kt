@@ -3,6 +3,8 @@ package com.tracktrails.ui.components
 import android.graphics.Bitmap
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -49,9 +51,10 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.tracktrails.R
 import com.tracktrails.domain.models.Song
+import com.tracktrails.ui.theme.StopButtonContainer
+import com.tracktrails.ui.theme.StopButtonRedDark
 import com.tracktrails.utils.AlbumCoverManager
 import kotlinx.coroutines.delay
 
@@ -110,7 +113,11 @@ fun PlaybackController(
         } else {
             MaterialTheme.colorScheme.surfaceVariant
         },
-        animationSpec = tween(durationMillis = 300)
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioLowBouncy,
+            stiffness = Spring.StiffnessLow
+        ),
+        label = "background-color-animation"
     )
 
     Card(
@@ -133,7 +140,14 @@ fun PlaybackController(
             AnimatedContent(
                 targetState = hasContent,
                 transitionSpec = {
-                    fadeIn(tween(300)) togetherWith fadeOut(tween(300))
+                    fadeIn(
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioLowBouncy,
+                            stiffness = Spring.StiffnessMedium
+                        )
+                    ) togetherWith fadeOut(
+                        animationSpec = tween(durationMillis = 200)
+                    )
                 },
                 label = "playback-content"
             ) { show ->
@@ -185,8 +199,7 @@ fun PlaybackController(
                                 text = "🎵 NOW PLAYING",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 10.sp
+                                fontWeight = FontWeight.Bold
                             )
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
@@ -220,8 +233,7 @@ fun PlaybackController(
                                 text = "🎧 READY TO PLAY",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 10.sp
+                                fontWeight = FontWeight.Bold
                             )
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
@@ -247,8 +259,8 @@ fun PlaybackController(
                         onStop()
                     },
                     colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.8f),
-                        contentColor = MaterialTheme.colorScheme.onErrorContainer
+                        containerColor = StopButtonContainer,
+                        contentColor = StopButtonRedDark
                     ),
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(12.dp),
@@ -257,13 +269,15 @@ fun PlaybackController(
                     Icon(
                         painter = painterResource(id = R.drawable.stop),
                         contentDescription = "Stop",
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(18.dp),
+                        tint = StopButtonRedDark
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         "STOP",
                         style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        color = StopButtonRedDark
                     )
                 }
 
@@ -273,7 +287,11 @@ fun PlaybackController(
                     onClick = onPlayPause,
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(12.dp),
-                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp),
+                    elevation = ButtonDefaults.buttonElevation(
+                        defaultElevation = 4.dp,
+                        pressedElevation = 2.dp,
+                        focusedElevation = 6.dp
+                    ),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.primary,
                         contentColor = MaterialTheme.colorScheme.onPrimary
@@ -282,7 +300,14 @@ fun PlaybackController(
                     AnimatedContent(
                         targetState = isPlaying,
                         transitionSpec = {
-                            fadeIn() togetherWith fadeOut()
+                            fadeIn(
+                                animationSpec = spring(
+                                    dampingRatio = Spring.DampingRatioLowBouncy,
+                                    stiffness = Spring.StiffnessMedium
+                                )
+                            ) togetherWith fadeOut(
+                                animationSpec = tween(durationMillis = 150)
+                            )
                         },
                         label = "play-pause-icon"
                     ) { playing ->

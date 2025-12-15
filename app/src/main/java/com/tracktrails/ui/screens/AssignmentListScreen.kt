@@ -61,7 +61,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.tracktrails.R
 import com.tracktrails.data.repository.MusicRepository
 import com.tracktrails.domain.models.Song
@@ -104,8 +103,8 @@ fun AssignmentListScreen(
                 .background(
                     Brush.verticalGradient(
                         colors = listOf(
-                            MaterialTheme.colorScheme.primary.copy(alpha = 0.9f),
-                            MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)
+                            MaterialTheme.colorScheme.primary,
+                            MaterialTheme.colorScheme.primaryContainer
                         )
                     )
                 )
@@ -119,13 +118,13 @@ fun AssignmentListScreen(
                 Column {
                     Text(
                         text = "Street Assignments",
-                        style = MaterialTheme.typography.headlineMedium,
+                        style = MaterialTheme.typography.headlineLarge,
                         color = Color.White,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
                         text = "${assignments.size} streets mapped",
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodyLarge,
                         color = Color.White.copy(alpha = 0.9f)
                     )
                 }
@@ -141,7 +140,7 @@ fun AssignmentListScreen(
                         Icon(
                             painter = painterResource(id = R.drawable.folder),
                             contentDescription = "Manage Directories",
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(24.dp)
                         )
                     }
                     Spacer(modifier = Modifier.width(8.dp))
@@ -152,7 +151,7 @@ fun AssignmentListScreen(
                             contentColor = Color.White
                         )
                     ) {
-                        Icon(Icons.Default.Add, contentDescription = "Add Assignment")
+                        Icon(Icons.Default.Add, contentDescription = "Add Assignment", modifier = Modifier.size(24.dp))
                     }
                 }
             }
@@ -201,13 +200,13 @@ fun AssignmentListScreen(
                     Spacer(modifier = Modifier.height(24.dp))
                     Text(
                         text = "No street assignments yet",
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.headlineSmall,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = "Tap '+' to start mapping songs to streets",
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center
                     )
@@ -252,13 +251,13 @@ fun AssignmentListScreen(
                     Spacer(modifier = Modifier.height(24.dp))
                     Text(
                         text = "No assignments found",
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = "Try a different search term",
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center
                     )
@@ -302,14 +301,11 @@ fun SearchBar(
         value = searchQuery,
         onValueChange = onSearchQueryChanged,
         modifier = modifier,
-        textStyle = LocalTextStyle.current.copy(
-            fontSize = 15.sp,
-        ),
+        textStyle = LocalTextStyle.current,
         placeholder = {
             Text(
                 text = "Search streets, songs, or artists...",
-                color = MaterialTheme.colorScheme.outline,
-                fontSize = 15.sp,
+                color = MaterialTheme.colorScheme.outline
             )
         },
         leadingIcon = {
@@ -410,7 +406,7 @@ fun AssignmentItem(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = assignment.streetName,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -420,13 +416,13 @@ fun AssignmentItem(
                     Column {
                         Text(
                             text = song.title,
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = MaterialTheme.typography.bodyLarge,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = song.artist,
-                            style = MaterialTheme.typography.bodySmall,
+                            style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -435,7 +431,7 @@ fun AssignmentItem(
                 } else {
                     Text(
                         text = "Song not found",
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.error
                     )
                 }
@@ -448,7 +444,7 @@ fun AssignmentItem(
                 Icon(
                     Icons.Default.Delete,
                     contentDescription = "Delete assignment",
-                    tint = MaterialTheme.colorScheme.error.copy(alpha = 0.8f)
+                    tint = MaterialTheme.colorScheme.error
                 )
             }
         }

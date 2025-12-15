@@ -119,9 +119,9 @@ fun DirectorySelectionScreen(
             CenterAlignedTopAppBar(
                 title = {
                     if (isLoading) {
-                        Text("Processing...")
+                        Text("Processing...", style = MaterialTheme.typography.titleLarge)
                     } else {
-                        Text("Music Folders")
+                        Text("Music Folders", style = MaterialTheme.typography.titleLarge)
                     }
                 },
                 navigationIcon = {
@@ -143,7 +143,7 @@ fun DirectorySelectionScreen(
                     if (isLoading) {
                         Text(
                             text = scanProgress,
-                            style = MaterialTheme.typography.bodySmall,
+                            style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.padding(end = 16.dp)
                         )
@@ -183,11 +183,11 @@ fun DirectorySelectionScreen(
                         )
                         Text(
                             text = scanProgress,
-                            style = MaterialTheme.typography.bodyLarge
+                            style = MaterialTheme.typography.titleLarge
                         )
                         Text(
                             text = "Please wait...",
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -270,11 +270,11 @@ private fun EmptyDirectoriesView(onAddDirectory: () -> Unit) {
             Spacer(modifier = Modifier.height(16.dp))
             Text(
                 text = "No music folders",
-                style = MaterialTheme.typography.bodyLarge
+                style = MaterialTheme.typography.headlineSmall
             )
             Text(
                 text = "Add folders with your music",
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(modifier = Modifier.height(16.dp))
@@ -313,7 +313,11 @@ fun DirectoryItem(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        ),
+        shape = MaterialTheme.shapes.medium
     ) {
         Row(
             modifier = Modifier
@@ -325,13 +329,13 @@ fun DirectoryItem(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = directory.name,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleLarge,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = getFriendlyPath(directory.path),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
