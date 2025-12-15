@@ -1,4 +1,4 @@
-package com.tracktrails.ui.screens
+package com.tracktrails.ui.components
 
 import android.content.Intent
 import android.net.Uri
