@@ -123,26 +123,30 @@ fun MapScreen(
         }
     }
 
-    if (showSongPicker && detectedStreetName != null) {
+    if (showSongPicker && detectedStreetName != null && selectedLocation != null) {
+        val currentStreetName = detectedStreetName!!
+        val currentLocation = selectedLocation!!
+
         SongPickerDialog(
-            streetName = detectedStreetName!!,
+            streetName = currentStreetName,
             songs = availableSongs,
             onDismiss = {
+                showSongPicker = false
             },
             onSongSelected = { song ->
-                selectedLocation?.let { (lat, lon) ->
-                    coroutineScope.launch {
-                        val assignment = StreetAssignment(
-                            streetName = detectedStreetName!!,
-                            latitude = lat,
-                            longitude = lon,
-                            songId = song.id
-                        )
+                coroutineScope.launch {
+                    val assignment = StreetAssignment(
+                        streetName = currentStreetName,
+                        latitude = currentLocation.first,
+                        longitude = currentLocation.second,
+                        songId = song.id
+                    )
 
-                        repository.insertOrUpdateStreetAssignment(assignment)
-                        onAssignmentCreated()
-                    }
+                    repository.insertOrUpdateStreetAssignment(assignment)
+                    onAssignmentCreated()
                 }
+
+                showSongPicker = false
             }
         )
     }
