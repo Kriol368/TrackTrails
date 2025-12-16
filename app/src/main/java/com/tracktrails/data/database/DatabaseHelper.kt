@@ -24,7 +24,7 @@ class DatabaseHelper(context: Context) :
         const val COLUMN_STREET_NAME = "street_name"
         const val COLUMN_LATITUDE = "latitude"
         const val COLUMN_LONGITUDE = "longitude"
-        const val COLUMN_SONG_ID_FK = "song_id"
+        const val COLUMN_SONG_FILE_PATH = "song_file_path"
         const val COLUMN_DATE_CREATED = "date_created"
 
         const val TABLE_MUSIC_DIRECTORIES = "music_directories"
@@ -38,7 +38,7 @@ class DatabaseHelper(context: Context) :
         val createSongsTable = """
             CREATE TABLE $TABLE_SONGS (
                 $COLUMN_SONG_ID INTEGER PRIMARY KEY AUTOINCREMENT,
-                $COLUMN_FILE_PATH TEXT NOT NULL,
+                $COLUMN_FILE_PATH TEXT NOT NULL UNIQUE,
                 $COLUMN_TITLE TEXT NOT NULL,
                 $COLUMN_ARTIST TEXT NOT NULL,
                 $COLUMN_DURATION INTEGER NOT NULL,
@@ -49,12 +49,11 @@ class DatabaseHelper(context: Context) :
         val createAssignmentsTable = """
             CREATE TABLE $TABLE_STREET_ASSIGNMENTS (
                 $COLUMN_ASSIGNMENT_ID INTEGER PRIMARY KEY AUTOINCREMENT,
-                $COLUMN_STREET_NAME TEXT NOT NULL,  -- ⚠️ SIN UNIQUE
+                $COLUMN_STREET_NAME TEXT NOT NULL,
                 $COLUMN_LATITUDE REAL NOT NULL,
                 $COLUMN_LONGITUDE REAL NOT NULL,
-                $COLUMN_SONG_ID_FK INTEGER NOT NULL,
-                $COLUMN_DATE_CREATED INTEGER NOT NULL,
-                FOREIGN KEY ($COLUMN_SONG_ID_FK) REFERENCES $TABLE_SONGS($COLUMN_SONG_ID)
+                $COLUMN_SONG_FILE_PATH TEXT NOT NULL,
+                $COLUMN_DATE_CREATED INTEGER NOT NULL
             )
         """.trimIndent()
 

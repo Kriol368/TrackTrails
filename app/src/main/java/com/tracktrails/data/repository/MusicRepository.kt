@@ -27,13 +27,8 @@ class MusicRepository(context: Context) {
         val existingAssignment = getAssignmentByStreetName(assignment.streetName)
 
         return if (existingAssignment != null) {
-            Log.d(
-                "MusicRepository",
-                "Overwriting existing assignment for: '${assignment.streetName}'"
-            )
-
             val values = ContentValues().apply {
-                put(DatabaseHelper.COLUMN_SONG_ID_FK, assignment.songId)
+                put(DatabaseHelper.COLUMN_SONG_FILE_PATH, assignment.songFilePath)
                 put(DatabaseHelper.COLUMN_LATITUDE, assignment.latitude)
                 put(DatabaseHelper.COLUMN_LONGITUDE, assignment.longitude)
                 put(DatabaseHelper.COLUMN_DATE_CREATED, assignment.dateCreated)
@@ -47,16 +42,8 @@ class MusicRepository(context: Context) {
             )
 
             if (rowsAffected > 0) {
-                Log.d(
-                    "MusicRepository",
-                    "Assignment overwritten: '${assignment.streetName}' -> New song ID: ${assignment.songId}"
-                )
                 existingAssignment.id
             } else {
-                Log.e(
-                    "MusicRepository",
-                    "Error overwriting assignment for: ${assignment.streetName}"
-                )
                 -1L
             }
         } else {
@@ -64,22 +51,11 @@ class MusicRepository(context: Context) {
                 put(DatabaseHelper.COLUMN_STREET_NAME, assignment.streetName)
                 put(DatabaseHelper.COLUMN_LATITUDE, assignment.latitude)
                 put(DatabaseHelper.COLUMN_LONGITUDE, assignment.longitude)
-                put(DatabaseHelper.COLUMN_SONG_ID_FK, assignment.songId)
+                put(DatabaseHelper.COLUMN_SONG_FILE_PATH, assignment.songFilePath)
                 put(DatabaseHelper.COLUMN_DATE_CREATED, assignment.dateCreated)
             }
 
             val result = db.insert(DatabaseHelper.TABLE_STREET_ASSIGNMENTS, null, values)
-            if (result == -1L) {
-                Log.e(
-                    "MusicRepository",
-                    "Database error inserting assignment for: ${assignment.streetName}"
-                )
-            } else {
-                Log.d(
-                    "MusicRepository",
-                    "New assignment created: '${assignment.streetName}' -> Song ID: ${assignment.songId}"
-                )
-            }
             result
         }
     }
@@ -103,44 +79,23 @@ class MusicRepository(context: Context) {
         }
     }
 
-
-    fun insertSong(song: Song): Long {
-        val db = getWritableDatabase()
-        val values = ContentValues().apply {
-            put(DatabaseHelper.COLUMN_FILE_PATH, song.filePath)
-            put(DatabaseHelper.COLUMN_TITLE, song.title)
-            put(DatabaseHelper.COLUMN_ARTIST, song.artist)
-            put(DatabaseHelper.COLUMN_DURATION, song.duration)
-            put(DatabaseHelper.COLUMN_ALBUM, song.album)
-        }
-        return db.insert(DatabaseHelper.TABLE_SONGS, null, values)
-    }
-
-    fun getAllSongs(): List<Song> {
-        val songs = mutableListOf<Song>()
+    fun getAssignmentsBySongFilePath(filePath: String): List<StreetAssignment> {
+        val assignments = mutableListOf<StreetAssignment>()
         val db = getReadableDatabase()
         val cursor: Cursor = db.query(
-            DatabaseHelper.TABLE_SONGS,
-            null, null, null, null, null, null
+            DatabaseHelper.TABLE_STREET_ASSIGNMENTS,
+            null,
+            "${DatabaseHelper.COLUMN_SONG_FILE_PATH} = ?",
+            arrayOf(filePath),
+            null, null, null
         )
 
         cursor.use { c ->
             while (c.moveToNext()) {
-                songs.add(cursorToSong(c))
+                assignments.add(cursorToAssignment(c))
             }
         }
-        return songs
-    }
-
-    private fun cursorToSong(cursor: Cursor): Song {
-        return Song(
-            id = cursor.getLong(cursor.getColumnIndexOrThrow(DatabaseHelper.COLUMN_SONG_ID)),
-            filePath = cursor.getString(cursor.getColumnIndexOrThrow(DatabaseHelper.COLUMN_FILE_PATH)),
-            title = cursor.getString(cursor.getColumnIndexOrThrow(DatabaseHelper.COLUMN_TITLE)),
-            artist = cursor.getString(cursor.getColumnIndexOrThrow(DatabaseHelper.COLUMN_ARTIST)),
-            duration = cursor.getLong(cursor.getColumnIndexOrThrow(DatabaseHelper.COLUMN_DURATION)),
-            album = cursor.getString(cursor.getColumnIndexOrThrow(DatabaseHelper.COLUMN_ALBUM))
-        )
+        return assignments
     }
 
     fun getAllAssignments(): List<StreetAssignment> {
@@ -174,8 +129,102 @@ class MusicRepository(context: Context) {
             streetName = cursor.getString(cursor.getColumnIndexOrThrow(DatabaseHelper.COLUMN_STREET_NAME)),
             latitude = cursor.getDouble(cursor.getColumnIndexOrThrow(DatabaseHelper.COLUMN_LATITUDE)),
             longitude = cursor.getDouble(cursor.getColumnIndexOrThrow(DatabaseHelper.COLUMN_LONGITUDE)),
-            songId = cursor.getLong(cursor.getColumnIndexOrThrow(DatabaseHelper.COLUMN_SONG_ID_FK)),
+            songFilePath = cursor.getString(cursor.getColumnIndexOrThrow(DatabaseHelper.COLUMN_SONG_FILE_PATH)),
             dateCreated = cursor.getLong(cursor.getColumnIndexOrThrow(DatabaseHelper.COLUMN_DATE_CREATED))
+        )
+    }
+
+    fun insertOrUpdateSong(song: Song): Long {
+        val db = getWritableDatabase()
+
+        val existingSong = getSongByFilePath(song.filePath)
+
+        return if (existingSong != null) {
+            val values = ContentValues().apply {
+                put(DatabaseHelper.COLUMN_TITLE, song.title)
+                put(DatabaseHelper.COLUMN_ARTIST, song.artist)
+                put(DatabaseHelper.COLUMN_DURATION, song.duration)
+                put(DatabaseHelper.COLUMN_ALBUM, song.album)
+            }
+
+            val rowsAffected = db.update(
+                DatabaseHelper.TABLE_SONGS,
+                values,
+                "${DatabaseHelper.COLUMN_FILE_PATH} = ?",
+                arrayOf(song.filePath)
+            )
+
+            if (rowsAffected > 0) {
+                existingSong.id
+            } else {
+                -1L
+            }
+        } else {
+            val values = ContentValues().apply {
+                put(DatabaseHelper.COLUMN_FILE_PATH, song.filePath)
+                put(DatabaseHelper.COLUMN_TITLE, song.title)
+                put(DatabaseHelper.COLUMN_ARTIST, song.artist)
+                put(DatabaseHelper.COLUMN_DURATION, song.duration)
+                put(DatabaseHelper.COLUMN_ALBUM, song.album)
+            }
+
+            val result = db.insert(DatabaseHelper.TABLE_SONGS, null, values)
+            result
+        }
+    }
+
+    fun getAllSongs(): List<Song> {
+        val songs = mutableListOf<Song>()
+        val db = getReadableDatabase()
+        val cursor: Cursor = db.query(
+            DatabaseHelper.TABLE_SONGS,
+            null, null, null, null, null, null
+        )
+
+        cursor.use { c ->
+            while (c.moveToNext()) {
+                songs.add(cursorToSong(c))
+            }
+        }
+        return songs
+    }
+
+    fun getSongByFilePath(filePath: String): Song? {
+        val db = getReadableDatabase()
+        val cursor: Cursor = db.query(
+            DatabaseHelper.TABLE_SONGS,
+            null,
+            "${DatabaseHelper.COLUMN_FILE_PATH} = ?",
+            arrayOf(filePath),
+            null, null, null
+        )
+
+        return cursor.use {
+            if (it.moveToFirst()) {
+                cursorToSong(it)
+            } else {
+                null
+            }
+        }
+    }
+
+    fun deleteSongByFilePath(filePath: String): Boolean {
+        val db = getWritableDatabase()
+        return db.delete(
+            DatabaseHelper.TABLE_SONGS,
+            "${DatabaseHelper.COLUMN_FILE_PATH} = ?",
+            arrayOf(filePath)
+        ) > 0
+    }
+
+    private fun cursorToSong(cursor: Cursor): Song {
+        return Song(
+            id = cursor.getLong(cursor.getColumnIndexOrThrow(DatabaseHelper.COLUMN_SONG_ID)),
+            filePath = cursor.getString(cursor.getColumnIndexOrThrow(DatabaseHelper.COLUMN_FILE_PATH)),
+            title = cursor.getString(cursor.getColumnIndexOrThrow(DatabaseHelper.COLUMN_TITLE)),
+            artist = cursor.getString(cursor.getColumnIndexOrThrow(DatabaseHelper.COLUMN_ARTIST)),
+            duration = cursor.getLong(cursor.getColumnIndexOrThrow(DatabaseHelper.COLUMN_DURATION)),
+            album = cursor.getString(cursor.getColumnIndexOrThrow(DatabaseHelper.COLUMN_ALBUM))
         )
     }
 
@@ -226,5 +275,10 @@ class MusicRepository(context: Context) {
     fun clearAllSongs() {
         val db = getWritableDatabase()
         db.delete(DatabaseHelper.TABLE_SONGS, null, null)
+    }
+
+    fun clearAllAssignments() {
+        val db = getWritableDatabase()
+        db.delete(DatabaseHelper.TABLE_STREET_ASSIGNMENTS, null, null)
     }
 }

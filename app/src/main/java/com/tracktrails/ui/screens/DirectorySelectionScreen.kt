@@ -101,7 +101,7 @@ fun DirectorySelectionScreen(
 
                         scanProgress = "Saving ${newSongs.size} songs..."
                         newSongs.forEach { song ->
-                            repository.insertSong(song)
+                            repository.insertOrUpdateSong(song)
                         }
 
                         onDirectoriesUpdated()
@@ -240,6 +240,12 @@ fun DirectorySelectionScreen(
                                     scanProgress = "Removing folder..."
 
                                     try {
+                                        val allSongs = repository.getAllSongs()
+                                        allSongs.filter { song ->
+                                            song.filePath.contains(directory.path) ||
+                                                    song.filePath.startsWith(directory.path)
+                                        }
+
                                         repository.deleteMusicDirectory(directory.id)
 
                                         val remainingDirectories =
@@ -247,11 +253,6 @@ fun DirectorySelectionScreen(
 
                                         scanProgress = "Cleaning songs database..."
                                         repository.clearAllSongs()
-
-                                        val allAssignments = repository.getAllAssignments()
-                                        allAssignments.forEach { assignment ->
-                                            repository.deleteAssignment(assignment.id)
-                                        }
 
                                         if (remainingDirectories.isNotEmpty()) {
                                             scanProgress = "Scanning remaining folders..."
@@ -261,8 +262,22 @@ fun DirectorySelectionScreen(
 
                                             scanProgress = "Saving ${newSongs.size} songs..."
                                             newSongs.forEach { song ->
-                                                repository.insertSong(song)
+                                                repository.insertOrUpdateSong(song)
                                             }
+
+                                            scanProgress = "Cleaning up orphaned assignments..."
+                                            val updatedSongs = repository.getAllSongs()
+                                            val updatedSongPaths =
+                                                updatedSongs.map { it.filePath }.toSet()
+
+                                            val allAssignments = repository.getAllAssignments()
+                                            allAssignments.forEach { assignment ->
+                                                if (assignment.songFilePath !in updatedSongPaths) {
+                                                    repository.deleteAssignment(assignment.id)
+                                                }
+                                            }
+                                        } else {
+                                            repository.clearAllAssignments()
                                         }
 
                                         directories = remainingDirectories
@@ -274,8 +289,7 @@ fun DirectorySelectionScreen(
                                         scanProgress = ""
                                     }
                                 }
-                            }
-                        )
+                            })
                     }
                 }
             }

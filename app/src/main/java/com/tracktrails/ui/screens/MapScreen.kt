@@ -142,7 +142,7 @@ fun MapScreen(
                         streetName = currentStreetName,
                         latitude = currentLocation.first,
                         longitude = currentLocation.second,
-                        songId = song.id
+                        songFilePath = song.filePath
                     )
 
                     repository.insertOrUpdateStreetAssignment(assignment)

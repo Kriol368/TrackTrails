@@ -5,6 +5,6 @@ data class StreetAssignment(
     val streetName: String,
     val latitude: Double,
     val longitude: Double,
-    val songId: Long,
+    val songFilePath: String,
     val dateCreated: Long = System.currentTimeMillis()
 )

@@ -91,7 +91,7 @@ fun AssignmentListScreen(
     }
 
     val filteredAssignments = assignments.filter { assignment ->
-        val song = songs.find { it.id == assignment.songId }
+        val song = songs.find { it.filePath == assignment.songFilePath }
         searchQuery.isEmpty() ||
                 assignment.streetName.contains(searchQuery, ignoreCase = true) ||
                 song?.title?.contains(searchQuery, ignoreCase = true) == true ||
@@ -278,7 +278,7 @@ fun AssignmentListScreen(
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
             ) {
                 items(filteredAssignments) { assignment ->
-                    val song = songs.find { it.id == assignment.songId }
+                    val song = songs.find { it.filePath == assignment.songFilePath }
                     AssignmentItem(
                         assignment = assignment,
                         song = song,
@@ -442,9 +442,11 @@ fun AssignmentItem(
                     }
                 } else {
                     Text(
-                        text = "Song not found",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.error
+                        text = "Song not found (${assignment.songFilePath})",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }

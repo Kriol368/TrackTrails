@@ -30,7 +30,7 @@ class PlaybackManager(
     val currentStreet: StateFlow<String?> = _currentStreet
 
     private var lastPlayedStreet: String? = null
-    private var lastPlayedSongId: Long = -1L
+    private var lastPlayedSongPath: String? = null
 
     init {
         setupLocationListener()
@@ -60,7 +60,7 @@ class PlaybackManager(
             _playbackState.value = PlaybackState.Stopped
             _currentStreet.value = null
             lastPlayedStreet = null
-            lastPlayedSongId = -1L
+            lastPlayedSongPath = null
 
             val intent = Intent(context, PlaybackForegroundService::class.java)
             context.stopService(intent)
@@ -118,17 +118,17 @@ class PlaybackManager(
                 val assignment = assignments.find { it.streetName == street }
 
                 if (assignment != null) {
-                    val song = repository.getAllSongs().find { it.id == assignment.songId }
+                    val song = repository.getSongByFilePath(assignment.songFilePath)
                     song?.let {
-                        if (street != lastPlayedStreet || it.id != lastPlayedSongId) {
+                        if (street != lastPlayedStreet || it.filePath != lastPlayedSongPath) {
                             playbackService?.playSongOnStreet(it, street)
                             _playbackState.value = PlaybackState.Playing(song = it, street = street)
                             lastPlayedStreet = street
-                            lastPlayedSongId = it.id
+                            lastPlayedSongPath = it.filePath
                         } else {
                             if (_playbackState.value is PlaybackState.Playing) {
                                 val currentState = _playbackState.value as PlaybackState.Playing
-                                if (currentState.song?.id != it.id || currentState.street != street) {
+                                if (currentState.song?.filePath != it.filePath || currentState.street != street) {
                                     _playbackState.value =
                                         PlaybackState.Playing(song = it, street = street)
                                 }
@@ -140,7 +140,7 @@ class PlaybackManager(
                         playbackService?.stopPlayback()
                         _playbackState.value = PlaybackState.Playing(song = null, street = street)
                         lastPlayedStreet = null
-                        lastPlayedSongId = -1L
+                        lastPlayedSongPath = null
                     } else {
                         _playbackState.value = PlaybackState.Playing(song = null, street = street)
                     }
