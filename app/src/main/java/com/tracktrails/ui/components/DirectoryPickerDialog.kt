@@ -105,7 +105,7 @@ fun DirectoryPickerDialog(
                             Brush.verticalGradient(
                                 colors = listOf(
                                     MaterialTheme.colorScheme.primary,
-                                    MaterialTheme.colorScheme.primaryContainer
+                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
                                 )
                             )
                         )
