@@ -147,14 +147,14 @@ fun DirectorySelectionScreen(
                         IconButton(
                             onClick = onBack,
                             colors = IconButtonDefaults.iconButtonColors(
-                                containerColor = Color.White.copy(alpha = 0.2f),
+                                containerColor = Color.Transparent,
                                 contentColor = Color.White
                             )
                         ) {
                             Icon(
                                 Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = "Back",
-                                modifier = Modifier.size(24.dp)
+                                modifier = Modifier.size(32.dp)
                             )
                         }
                         Spacer(modifier = Modifier.width(8.dp))
@@ -176,14 +176,14 @@ fun DirectorySelectionScreen(
                     IconButton(
                         onClick = { showDirectoryPicker = true },
                         colors = IconButtonDefaults.iconButtonColors(
-                            containerColor = Color.White.copy(alpha = 0.2f),
+                            containerColor = Color.Transparent,
                             contentColor = Color.White
                         )
                     ) {
                         Icon(
                             painter = painterResource(id = R.drawable.add_folder),
                             contentDescription = "Add Folder",
-                            modifier = Modifier.size(24.dp),
+                            modifier = Modifier.size(32.dp),
                             tint = Color.White
                         )
                     }

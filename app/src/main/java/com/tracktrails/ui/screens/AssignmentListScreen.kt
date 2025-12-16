@@ -138,25 +138,29 @@ fun AssignmentListScreen(
                     IconButton(
                         onClick = onNavigateToDirectorySelection,
                         colors = IconButtonDefaults.iconButtonColors(
-                            containerColor = Color.White.copy(alpha = 0.2f),
+                            containerColor = Color.Transparent,
                             contentColor = Color.White
                         )
                     ) {
                         Icon(
                             painter = painterResource(id = R.drawable.folder),
                             contentDescription = "Manage Directories",
-                            modifier = Modifier.size(24.dp)
+                            modifier = Modifier.size(32.dp)
                         )
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     IconButton(
                         onClick = onNavigateToMap,
                         colors = IconButtonDefaults.iconButtonColors(
-                            containerColor = Color.White.copy(alpha = 0.2f),
+                            containerColor = Color.Transparent,
                             contentColor = Color.White
                         )
                     ) {
-                        Icon(Icons.Default.Add, contentDescription = "Add Assignment", modifier = Modifier.size(24.dp))
+                        Icon(
+                            Icons.Default.Add,
+                            contentDescription = "Add Assignment",
+                            modifier = Modifier.size(32.dp)
+                        )
                     }
                 }
             }
