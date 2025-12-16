@@ -202,7 +202,7 @@ fun AssignmentListScreen(
                         Icon(
                             Icons.Default.LocationOn,
                             contentDescription = "No assignments",
-                            modifier = Modifier.size(48.dp),
+                            modifier = Modifier.size(64.dp),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
                         )
                     }

@@ -302,7 +302,7 @@ private fun EmptyDirectoriesView(onAddDirectory: () -> Unit) {
                 Icon(
                     painter = painterResource(id = R.drawable.folder),
                     contentDescription = "No folders",
-                    modifier = Modifier.size(48.dp),
+                    modifier = Modifier.size(64.dp),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
                 )
             }
