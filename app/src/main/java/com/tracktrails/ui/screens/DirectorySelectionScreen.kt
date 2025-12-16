@@ -453,20 +453,7 @@ private fun getDirectoryNameFromUri(uri: Uri): String {
         } else {
             lastSegment
         }
-
-        when {
-            decodedSegment?.contains("Music", ignoreCase = true) == true -> "Music"
-            decodedSegment?.contains("Download", ignoreCase = true) == true -> "Downloads"
-            decodedSegment?.contains("DCIM", ignoreCase = true) == true -> "Photos"
-            decodedSegment?.contains("Documents", ignoreCase = true) == true -> "Documents"
-            decodedSegment?.contains("audio", ignoreCase = true) == true -> "Audio"
-            decodedSegment?.contains("Celeste", ignoreCase = true) == true -> "Celeste OST"
-            decodedSegment?.contains("VideoGames", ignoreCase = true) == true -> "Video Games"
-            decodedSegment?.contains("FLAC", ignoreCase = true) == true -> "FLAC Music"
-            else -> {
-                decodedSegment?.substringAfter(":")?.substringAfterLast("/") ?: "Music Folder"
-            }
-        }
+        decodedSegment?.substringAfter(":")?.substringAfterLast("/") ?: "Music Folder"
     } catch (_: Exception) {
         "Music Folder"
     }

@@ -39,9 +39,8 @@ object GeocodingHelper {
                 val responseCode = connection.responseCode
                 if (responseCode == 200) {
                     connection.inputStream.bufferedReader().use { reader ->
-                        val response = reader.readText()
-                        val streetName = extractRoadNameFromJson(response)
-                        streetName?.let {
+                        val streetName = reader.readText()
+                        streetName.let {
                             streetCache[cacheKey] = it
                         }
                         return@withContext streetName
@@ -53,25 +52,6 @@ object GeocodingHelper {
                 e.printStackTrace()
                 null
             }
-        }
-    }
-
-    private fun extractRoadNameFromJson(json: String): String? {
-        return try {
-            val jsonObject = JSONObject(json)
-            val address = jsonObject.getJSONObject("address")
-
-            when {
-                address.has("road") -> address.getString("road")
-                address.has("pedestrian") -> address.getString("pedestrian")
-                address.has("footway") -> address.getString("footway")
-                address.has("path") -> address.getString("path")
-                address.has("cycleway") -> address.getString("cycleway")
-                address.has("residential") -> address.getString("residential")
-                else -> null
-            }
-        } catch (_: Exception) {
-            null
         }
     }
 
