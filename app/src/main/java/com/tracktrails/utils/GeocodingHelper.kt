@@ -60,16 +60,7 @@ object GeocodingHelper {
         return try {
             val jsonObject = JSONObject(json)
             val address = jsonObject.getJSONObject("address")
-
-            when {
-                address.has("road") -> address.getString("road")
-                address.has("pedestrian") -> address.getString("pedestrian")
-                address.has("footway") -> address.getString("footway")
-                address.has("path") -> address.getString("path")
-                address.has("cycleway") -> address.getString("cycleway")
-                address.has("residential") -> address.getString("residential")
-                else -> null
-            }
+            address.getString("road")
         } catch (_: Exception) {
             null
         }
