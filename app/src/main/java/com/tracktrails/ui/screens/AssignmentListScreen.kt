@@ -418,7 +418,7 @@ fun AssignmentItem(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = assignment.streetName,
-                    style = MaterialTheme.typography.titleLarge,
+                    style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
