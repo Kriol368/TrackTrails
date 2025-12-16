@@ -62,6 +62,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.tracktrails.R
 import com.tracktrails.data.repository.MusicRepository
 import com.tracktrails.domain.models.Song
@@ -305,11 +306,14 @@ fun SearchBar(
         value = searchQuery,
         onValueChange = onSearchQueryChanged,
         modifier = modifier,
-        textStyle = LocalTextStyle.current,
+        textStyle = LocalTextStyle.current.copy(
+            fontSize = 15.sp
+        ),
         placeholder = {
             Text(
                 text = "Search streets, songs, or artists...",
-                color = MaterialTheme.colorScheme.outline
+                color = MaterialTheme.colorScheme.outline,
+                fontSize = 15.sp
             )
         },
         leadingIcon = {
