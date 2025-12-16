@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -121,7 +122,6 @@ fun DirectorySelectionScreen(
         modifier = Modifier.fillMaxSize()
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            // Header
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -129,11 +129,14 @@ fun DirectorySelectionScreen(
                         Brush.verticalGradient(
                             colors = listOf(
                                 MaterialTheme.colorScheme.primary,
-                                MaterialTheme.colorScheme.primaryContainer
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
                             )
                         )
                     )
-                    .padding(horizontal = 20.dp, vertical = 24.dp)
+                    .padding(horizontal = 20.dp)
+                    .padding(top = 24.dp)
+                    .padding(bottom = 24.dp)
+                    .statusBarsPadding()
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -144,14 +147,14 @@ fun DirectorySelectionScreen(
                         IconButton(
                             onClick = onBack,
                             colors = IconButtonDefaults.iconButtonColors(
-                                containerColor = Color.White.copy(alpha = 0.2f),
+                                containerColor = Color.Transparent,
                                 contentColor = Color.White
                             )
                         ) {
                             Icon(
                                 Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = "Back",
-                                modifier = Modifier.size(24.dp)
+                                modifier = Modifier.size(32.dp)
                             )
                         }
                         Spacer(modifier = Modifier.width(8.dp))
@@ -173,14 +176,14 @@ fun DirectorySelectionScreen(
                     IconButton(
                         onClick = { showDirectoryPicker = true },
                         colors = IconButtonDefaults.iconButtonColors(
-                            containerColor = Color.White.copy(alpha = 0.2f),
+                            containerColor = Color.Transparent,
                             contentColor = Color.White
                         )
                     ) {
                         Icon(
                             painter = painterResource(id = R.drawable.add_folder),
                             contentDescription = "Add Folder",
-                            modifier = Modifier.size(24.dp),
+                            modifier = Modifier.size(32.dp),
                             tint = Color.White
                         )
                     }
@@ -299,7 +302,7 @@ private fun EmptyDirectoriesView(onAddDirectory: () -> Unit) {
                 Icon(
                     painter = painterResource(id = R.drawable.folder),
                     contentDescription = "No folders",
-                    modifier = Modifier.size(48.dp),
+                    modifier = Modifier.size(64.dp),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
                 )
             }
@@ -450,20 +453,7 @@ private fun getDirectoryNameFromUri(uri: Uri): String {
         } else {
             lastSegment
         }
-
-        when {
-            decodedSegment?.contains("Music", ignoreCase = true) == true -> "Music"
-            decodedSegment?.contains("Download", ignoreCase = true) == true -> "Downloads"
-            decodedSegment?.contains("DCIM", ignoreCase = true) == true -> "Photos"
-            decodedSegment?.contains("Documents", ignoreCase = true) == true -> "Documents"
-            decodedSegment?.contains("audio", ignoreCase = true) == true -> "Audio"
-            decodedSegment?.contains("Celeste", ignoreCase = true) == true -> "Celeste OST"
-            decodedSegment?.contains("VideoGames", ignoreCase = true) == true -> "Video Games"
-            decodedSegment?.contains("FLAC", ignoreCase = true) == true -> "FLAC Music"
-            else -> {
-                decodedSegment?.substringAfter(":")?.substringAfterLast("/") ?: "Music Folder"
-            }
-        }
+        decodedSegment?.substringAfter(":")?.substringAfterLast("/") ?: "Music Folder"
     } catch (_: Exception) {
         "Music Folder"
     }

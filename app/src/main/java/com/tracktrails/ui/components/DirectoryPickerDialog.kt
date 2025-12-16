@@ -105,7 +105,7 @@ fun DirectoryPickerDialog(
                             Brush.verticalGradient(
                                 colors = listOf(
                                     MaterialTheme.colorScheme.primary,
-                                    MaterialTheme.colorScheme.primaryContainer
+                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
                                 )
                             )
                         )
@@ -120,14 +120,14 @@ fun DirectoryPickerDialog(
                             IconButton(
                                 onClick = onCancel,
                                 colors = IconButtonDefaults.iconButtonColors(
-                                    containerColor = Color.White.copy(alpha = 0.2f),
+                                    containerColor = Color.Transparent,
                                     contentColor = Color.White
                                 )
                             ) {
                                 Icon(
                                     Icons.AutoMirrored.Filled.ArrowBack,
                                     contentDescription = "Back",
-                                    modifier = Modifier.size(24.dp)
+                                    modifier = Modifier.size(32.dp)
                                 )
                             }
                             Spacer(modifier = Modifier.width(8.dp))

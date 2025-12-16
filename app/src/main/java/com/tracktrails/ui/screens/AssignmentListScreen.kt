@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -61,6 +62,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.tracktrails.R
 import com.tracktrails.data.repository.MusicRepository
 import com.tracktrails.domain.models.Song
@@ -104,11 +106,14 @@ fun AssignmentListScreen(
                     Brush.verticalGradient(
                         colors = listOf(
                             MaterialTheme.colorScheme.primary,
-                            MaterialTheme.colorScheme.primaryContainer
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
                         )
                     )
                 )
-                .padding(horizontal = 20.dp, vertical = 24.dp)
+                .padding(horizontal = 20.dp)
+                .padding(top = 24.dp)
+                .padding(bottom = 24.dp)
+                .statusBarsPadding()
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -133,25 +138,29 @@ fun AssignmentListScreen(
                     IconButton(
                         onClick = onNavigateToDirectorySelection,
                         colors = IconButtonDefaults.iconButtonColors(
-                            containerColor = Color.White.copy(alpha = 0.2f),
+                            containerColor = Color.Transparent,
                             contentColor = Color.White
                         )
                     ) {
                         Icon(
                             painter = painterResource(id = R.drawable.folder),
                             contentDescription = "Manage Directories",
-                            modifier = Modifier.size(24.dp)
+                            modifier = Modifier.size(32.dp)
                         )
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     IconButton(
                         onClick = onNavigateToMap,
                         colors = IconButtonDefaults.iconButtonColors(
-                            containerColor = Color.White.copy(alpha = 0.2f),
+                            containerColor = Color.Transparent,
                             contentColor = Color.White
                         )
                     ) {
-                        Icon(Icons.Default.Add, contentDescription = "Add Assignment", modifier = Modifier.size(24.dp))
+                        Icon(
+                            Icons.Default.Add,
+                            contentDescription = "Add Assignment",
+                            modifier = Modifier.size(32.dp)
+                        )
                     }
                 }
             }
@@ -193,7 +202,7 @@ fun AssignmentListScreen(
                         Icon(
                             Icons.Default.LocationOn,
                             contentDescription = "No assignments",
-                            modifier = Modifier.size(48.dp),
+                            modifier = Modifier.size(64.dp),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
                         )
                     }
@@ -301,11 +310,14 @@ fun SearchBar(
         value = searchQuery,
         onValueChange = onSearchQueryChanged,
         modifier = modifier,
-        textStyle = LocalTextStyle.current,
+        textStyle = LocalTextStyle.current.copy(
+            fontSize = 15.sp
+        ),
         placeholder = {
             Text(
                 text = "Search streets, songs, or artists...",
-                color = MaterialTheme.colorScheme.outline
+                color = MaterialTheme.colorScheme.outline,
+                fontSize = 15.sp
             )
         },
         leadingIcon = {
@@ -406,7 +418,7 @@ fun AssignmentItem(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = assignment.streetName,
-                    style = MaterialTheme.typography.titleLarge,
+                    style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis

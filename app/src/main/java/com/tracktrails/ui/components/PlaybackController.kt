@@ -269,7 +269,7 @@ fun PlaybackController(
                     Icon(
                         painter = painterResource(id = R.drawable.stop),
                         contentDescription = "Stop",
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(24.dp),
                         tint = StopButtonRedDark
                     )
                     Spacer(modifier = Modifier.width(8.dp))
@@ -316,7 +316,7 @@ fun PlaybackController(
                                 Icon(
                                     painter = painterResource(id = R.drawable.pause),
                                     contentDescription = "Pause",
-                                    modifier = Modifier.size(18.dp)
+                                    modifier = Modifier.size(24.dp)
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
@@ -330,7 +330,7 @@ fun PlaybackController(
                                 Icon(
                                     Icons.Default.PlayArrow,
                                     contentDescription = "Play",
-                                    modifier = Modifier.size(18.dp)
+                                    modifier = Modifier.size(24.dp)
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
