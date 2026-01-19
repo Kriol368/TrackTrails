@@ -1,6 +1,6 @@
 [versions]
 accompanistPermissions = "0.37.3"
-agp = "8.13.2"
+agp = "9.0.0"
 composeBomVersion = "2025.12.01"
 kotlin = "2.3.0"
 coreKtx = "1.17.0"
